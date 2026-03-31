@@ -1,27 +1,27 @@
 """Networking machinery for the Walytis Blockchain (except joining)."""
 
-from ipfs_tk_generics.client import IpfsClient
 import json
 import os
 import time
 from abc import ABC, abstractmethod
-from datetime import datetime, timedelta
-from datetime import timezone
+from datetime import datetime, timedelta, timezone
 from random import randint
 from threading import Lock, Thread
+
+from ipfs_tk_generics.client import IpfsClient
 from ipfs_tk_peer_monitor import PeerMonitor
 
 from .exceptions import BlockchainTerminatedError
 
 if True:
     # pylint: disable=import-error
-    from walytis_beta_tools.log import logger_networking as logger
     from brenthy_tools_beta.utils import bytes_to_string, string_to_bytes
 
     from walytis_beta_tools._experimental.ipfs_interface import ipfs
 
     # walytis_beta_tools must be loaded only after IPFS is initialised
     from walytis_beta_tools.block_model import decode_short_id
+    from walytis_beta_tools.log import logger_networking as logger
 
 STARTUP_BLOCKLISTENER_PATIENCE = 10  # seconds
 RUNTIME_BLOCKLISTENER_PATIENCE = 20  # seconds
@@ -59,7 +59,6 @@ class Networking(ABC):
 
     def __init__(self):
         """Initialise core networking machinery."""
-
         try:
             self.peer_monitor = PeerMonitor(ipfs, self.ipfs_peers_path)
         except json.decoder.JSONDecodeError:

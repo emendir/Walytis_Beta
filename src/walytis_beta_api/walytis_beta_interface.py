@@ -8,15 +8,9 @@ user, but is used by the blockchain_model.Blockchain class instead,
 which is in turn intended for use by the Walytis_Beta API user.
 """
 
-from enum import Enum
-import os
-from .walytis_beta_generic_interface import BaseWalytisBetaInterface
 from datetime import datetime
 
-from walytis_beta_tools.log import logger_api as logger
-
 from walytis_beta_tools.block_model import Block
-
 from walytis_beta_tools.exceptions import (
     BlockchainAlreadyExistsError,  # noqa
     BlockIntegrityError,  # noqa
@@ -27,13 +21,10 @@ from walytis_beta_tools.exceptions import (
     WalytisBugError,  # noqa
     WalytisReplyDecodeError,  # noqa
 )
-from walytis_beta_tools.exceptions import (
-    NO_SUCH_BLOCKCHAIN_MESSAGE,
-    NO_SUCH_INVITATION_MESSAGE,
-    BLOCK_NOT_FOUND,
-    WALYTIS_BETA_ERROR_MESSAGE,
-    BLOCKCHAIN_EXISTS_MESSAGE,
-)
+from walytis_beta_tools.log import logger_api as logger
+
+from .walytis_beta_generic_interface import BaseWalytisBetaInterface
+
 # storing this blockchain's name so that we don't missspell it
 WALYTIS_BETA = "Walytis_Beta"
 
@@ -42,19 +33,22 @@ WALYTIS_BETA = "Walytis_Beta"
 # logger.PRINT_DEBUG = False
 
 
-
-
 _waly: BaseWalytisBetaInterface
 
 
-from walytis_beta_tools._experimental.config import WalytisBetaApiTypes, get_walytis_beta_api_type
+from walytis_beta_tools._experimental.config import (
+    WalytisBetaApiTypes,
+    get_walytis_beta_api_type,
+)
 
 match get_walytis_beta_api_type():
     case WalytisBetaApiTypes.WALYTIS_BETA_BRENTHY_API:
         from .walytis_beta_brenthy_api import WalytisBetaNetApi
+
         _waly = WalytisBetaNetApi()
     case WalytisBetaApiTypes.WALYTIS_BETA_DIRECT_API:
         from .walytis_beta_embedded_api import WalytisBetaDirectInterface
+
         _waly = WalytisBetaDirectInterface()
     case _:
         raise WalytisBugError(
@@ -219,7 +213,7 @@ def delete_blockchain(blockchain_id: str) -> None:
 def create_block(
     blockchain_id: str,
     content: bytearray | bytes,
-    topics: list[str] | str | None = None
+    topics: list[str] | str | None = None,
 ) -> Block:
     """Create a block with the given content on the specified blockchain.
 
@@ -308,7 +302,7 @@ def get_blockchain_data(blockchain_id: str) -> str:
     Returns:
         str: the path of the zip file created
     """
-    return _waly. get_blockchain_data(blockchain_id)
+    return _waly.get_blockchain_data(blockchain_id)
 
 
 def get_peers(blockchain_id: str) -> list[str]:

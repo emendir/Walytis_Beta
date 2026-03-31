@@ -1,31 +1,27 @@
+import time
+from dataclasses import dataclass
 from datetime import datetime
-from ipfs_node import IpfsNode
-from ipfs_remote import IpfsRemote
-from threading import Thread
-import docker
-import os
+
+import pytest
 from brenthy_docker import BrenthyDocker
 from brenthy_docker.utils import get_logs_and_delete_dockers  # noqa
 from brenthy_tools_beta import brenthy_api
-import time
-from dataclasses import dataclass
 from conftest import get_rebuild_docker  # noqa
+from emtest import are_we_in_docker
+from emtest.log_utils import collect_logs
+from ipfs_node import IpfsNode
 
-import pytest
-from walytis_beta_tools._experimental.ipfs_interface import ipfs
 from walytis_beta_tools._experimental.config import (
     WalytisTestModes,
     get_walytis_test_mode,
 )
-from emtest import are_we_in_docker, get_pytest_report_dirs
-
+from walytis_beta_tools._experimental.ipfs_interface import ipfs
 from walytis_beta_tools.log import LOG_TIMESTAMP_FORMAT
-
-from emtest.log_utils import collect_logs
 
 DOCKER_LOG_FILES = [
     "/opt/Brenthy/Brenthy.log",
     "/opt/Brenthy/Walytis_Beta.log",
+    "/opt/log/Walytis_Beta_Tests/Tests-Walytis.log",
 ]
 
 HOST_LOG_FILES = [
@@ -34,6 +30,7 @@ HOST_LOG_FILES = [
     "/opt/log/Walytis_Beta/Walytis_Beta.log",
     "/opt/log/IPFS_TK/IPFS_TK.log",
     "/opt/log/IpfsPeersLogger/ipfs_peers_logger.log",
+    "/opt/log/Walytis_Beta_Tests/Tests-Walytis.log",
 ]
 NUMBER_OF_JOIN_ATTEMPTS = 10
 DOCKER_CONTAINER_NAME = "brenthy_tests_walytis"

@@ -5,11 +5,9 @@ from copy import deepcopy
 
 # from random import seed
 # from random import randint
-from datetime import datetime
-from datetime import timezone
+from datetime import datetime, timezone
 from secrets import randbits
 
-from walytis_beta_tools.log import logger_block_model as logger
 from brenthy_tools_beta.utils import (  # pylint: disable=unused-import
     bytes_from_b255_no_0s,
     bytes_to_b255_no_0s,
@@ -20,8 +18,10 @@ from brenthy_tools_beta.utils import (  # pylint: disable=unused-import
 )
 from brenthy_tools_beta.version_utils import decode_version, encode_version
 
-from .exceptions import BlockIntegrityError, InvalidBlockIdError
+from walytis_beta_tools.log import logger_block_model as logger
+
 from ._experimental.generic_block import _GenericBlockImpl as GenericBlock
+from .exceptions import BlockIntegrityError, InvalidBlockIdError
 
 PREFERRED_HASH_ALGORITHM = "sha512"
 

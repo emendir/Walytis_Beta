@@ -16,20 +16,23 @@ run the following commands to stop and remove the unterminated container:
 """
 
 # This import allows us to run this script with either pytest or python
-from testing_utils import cleanup_ipfs, collect_all_test_logs
-from datetime import datetime
-import _auto_run_with_pytest  # noqa
-from emtest import get_pytest_report_dirs
-from testing_utils import get_logs_and_delete_dockers, DOCKER_LOG_FILES
 import os
 import shutil
+from datetime import datetime
 
+import _auto_run_with_pytest  # noqa
 import pytest
 import testing_utils
 import walytis_beta_embedded
-from conftest import BRENTHY_DIR
 from emtest import await_thread_cleanup
-from testing_utils import get_rebuild_docker, shared_data
+from testing_paths import BRENTHY_DIR
+from testing_utils import (
+    cleanup_ipfs,
+    collect_all_test_logs,
+    get_rebuild_docker,
+    shared_data,
+)
+
 from walytis_beta_tools._experimental.ipfs_interface import ipfs
 
 NUMBER_OF_JOIN_ATTEMPTS = 10
@@ -47,11 +50,11 @@ if True:
     import run
 
     run.TRY_INSTALL = False
-    import walytis_beta_api
-
     # print("PWB")
     from brenthy_docker.brenthy_docker import BrenthyDocker, delete_containers
     from build_docker import build_docker_image
+
+    import walytis_beta_api
 
     # walytis_beta_api.log.PRINT_DEBUG = True
 

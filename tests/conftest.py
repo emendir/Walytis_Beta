@@ -3,30 +3,24 @@
 Runs automatically when pytest runs a test before loading the test module.
 """
 
-from emtest.log_utils import get_app_log_dir
-from datetime import datetime
 import logging
-from testing_paths import (
-    WORKDIR,
-    PROJ_DIR,
-    SRC_DIR,
-    EMBEDDED_DIR,
-    BRENTHY_DIR,
-    BRENTHY_DOCKER_DIR,
-)
-from emtest import env_vars
-from emtest import (
-    add_path_to_python,
-    are_we_in_docker,
-    env_vars,
-    set_env_var,
-    get_pytest_report_dirs,
-    configure_pytest_reporter,
-)
-import pytest
 import os
 import sys
+from datetime import datetime
 
+import pytest
+from emtest import (
+    add_path_to_python,
+    configure_pytest_reporter,
+    env_vars,
+    get_pytest_report_dirs,
+    set_env_var,
+)
+from emtest.log_utils import get_app_log_dir
+from testing_paths import (
+    SRC_DIR,
+    WORKDIR,
+)
 
 PRINT_ERRORS = (
     True  # whether or not to print error messages after failed tests
@@ -103,8 +97,8 @@ if True:  # IMPORT ORDER MATTERS, stop linters from reordering
         print("NOT loading Walytis")
 
     from walytis_beta_tools.log import (
-        file_handler,
         console_handler,
+        file_handler,
         formatter,
     )
 
@@ -132,7 +126,7 @@ if True:  # IMPORT ORDER MATTERS, stop linters from reordering
     logger_pytest.addHandler(plain_console_handler)
 
     # add logging for IPFS-Toolkit
-    from ipfs_tk_transmission.log import logger_transm, logger_conv
+    from ipfs_tk_transmission.log import logger_conv, logger_transm
 
     LOG_DIR = get_app_log_dir("IPFS_TK", "Waly")
     if LOG_DIR:

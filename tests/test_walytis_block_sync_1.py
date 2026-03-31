@@ -15,27 +15,29 @@ run the following commands to stop and remove the unterminated container:
     docker rm $(docker ps -aqf "name=^brenthy_test$")
 """
 
-from datetime import datetime
-from testing_utils import cleanup_ipfs, collect_all_test_logs, stop_walytis
-import _auto_run_with_pytest  # noqa
-from emtest import get_pytest_report_dirs
-from testing_utils import get_logs_and_delete_dockers, DOCKER_LOG_FILES
-import testing_utils
-from emtest import await_thread_cleanup
-from emtest import polite_wait
-from walytis_beta_tools.exceptions import NoSuchBlockchainError
-from walytis_beta_tools._experimental.ipfs_interface import ipfs
-import pytest
-from testing_utils import run_walytis, stop_walytis
 import time
+from datetime import datetime
+
+import _auto_run_with_pytest  # noqa
+import pytest
+import testing_utils
+from brenthy_docker import BrenthyDocker, delete_containers
 from brenthy_tools_beta import log
+from build_docker import build_docker_image
+from emtest import await_thread_cleanup, polite_wait
+from testing_utils import (
+    cleanup_ipfs,
+    collect_all_test_logs,
+    get_rebuild_docker,
+    run_walytis,
+    shared_data,
+    stop_walytis,
+)
+
 import walytis_beta_api
 from walytis_beta_api import Block
-from threading import Thread
-from testing_utils import shared_data
-from build_docker import build_docker_image
-from brenthy_docker import BrenthyDocker, delete_containers
-from testing_utils import get_rebuild_docker
+from walytis_beta_tools._experimental.ipfs_interface import ipfs
+from walytis_beta_tools.exceptions import NoSuchBlockchainError
 
 REBUILD_DOCKER = False  # overriden by environment variable
 REBUILD_DOCKER = get_rebuild_docker(REBUILD_DOCKER)  # override if EnvVar set
@@ -54,11 +56,11 @@ if True:
     import run
 
     run.TRY_INSTALL = False
-    import walytis_beta_api
-
     # print("PWB")
     from brenthy_docker.brenthy_docker import BrenthyDocker, delete_containers
     from build_docker import build_docker_image
+
+    import walytis_beta_api
 
 
 def test_preparations() -> None:

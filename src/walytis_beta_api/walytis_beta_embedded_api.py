@@ -21,6 +21,7 @@ from brenthy_tools_beta.utils import (
     make_directory_readable,
     make_file_readable,
 )
+
 from walytis_beta import walytis_beta, walytis_beta_api_terminal
 from walytis_beta_tools.block_model import (
     Block,

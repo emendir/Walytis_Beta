@@ -21,7 +21,6 @@ import _auto_run_with_pytest  # noqa
 from datetime import datetime
 from testing_utils import cleanup_ipfs, collect_all_test_logs, stop_walytis
 import walytis_beta_embedded
-import pytest
 import shutil
 import os
 from emtest import await_thread_cleanup

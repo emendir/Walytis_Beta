@@ -1,14 +1,12 @@
 """Script to import project source for tests."""
 
-from emtest import assert_is_loaded_from_source
-from emtest import (
-    add_path_to_python,
-    are_we_in_docker,
-)
 import os
 
-
-from testing_paths import WORKDIR, SRC_DIR, EMBEDDED_DIR
+from emtest import (
+    are_we_in_docker,
+    assert_is_loaded_from_source,
+)
+from testing_paths import EMBEDDED_DIR, SRC_DIR
 
 
 def load_walytis():
@@ -20,8 +18,9 @@ def load_walytis():
 
     if get_walytis_test_mode() == WalytisTestModes.EMBEDDED:
         os.environ["WALYTIS_BETA_API_TYPE"] = "WALYTIS_BETA_DIRECT_API"
-    import walytis_beta_api
     import walytis_beta_embedded
+
+    import walytis_beta_api
     import walytis_beta_tools
 
     if not are_we_in_docker():

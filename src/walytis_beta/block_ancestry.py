@@ -1,12 +1,14 @@
 """Machinery for processing blocks' ancestries."""
 
-from walytis_beta_tools.block_model import is_block_id_long
 from datetime import datetime
-from datetime import timezone
-from walytis_beta_tools.log import logger_ancestry as logger
 
 # from .walytis_beta import Blockchain
-from walytis_beta_tools.block_model import decode_long_id, Block
+from walytis_beta_tools.block_model import (
+    Block,
+    decode_long_id,
+    is_block_id_long,
+)
+from walytis_beta_tools.log import logger_ancestry as logger
 
 
 class BlockModel:

@@ -1,8 +1,8 @@
+import os
+
 from emtest import (
     add_path_to_python,
 )
-import os
-
 
 WORKDIR = os.path.dirname(os.path.abspath(__file__))
 PROJ_DIR = os.path.dirname(WORKDIR)

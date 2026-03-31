@@ -112,9 +112,7 @@ class JoinFailureError(Exception):
 class BlockNotFoundError(Exception):
     """The block mentioned by the request doesn't exists/isn't known yet."""
 
-    def_message = (
-        "Block not found!"
-    )
+    def_message = "Block not found!"
 
     def __init__(self, message: str = def_message):
         self.message = message
@@ -143,9 +141,7 @@ class InvalidBlockIdError(Exception):
 
     def_message = "The given data is not a valid block ID."
 
-    def __init__(
-        self, message: str = ""
-    ):
+    def __init__(self, message: str = ""):
         if message:
             self.message = message
         else:

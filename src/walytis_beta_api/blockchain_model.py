@@ -10,11 +10,12 @@ Brenthy/blockchains/Walytis_Beta/walytis_beta.py
 
 import os
 import shutil
+from collections.abc import Generator
 from threading import Lock, Thread
+from time import sleep
 from typing import Callable
 
 import appdirs
-from walytis_beta_tools.log import logger_blockchain_model as logger
 from brenthy_tools_beta.utils import (
     bytes_to_string,
     function_name,
@@ -22,20 +23,22 @@ from brenthy_tools_beta.utils import (
 )
 
 from walytis_beta_tools._experimental.block_lazy_loading import (
-    BlocksList,
     BlockLazilyLoaded,
+    BlocksList,
 )
+from walytis_beta_tools._experimental.generic_block import GenericBlock
 from walytis_beta_tools.block_model import Block, short_from_long_id
 from walytis_beta_tools.exceptions import (  # pylint: disable=unused-import
     BlockCreationError,
     BlockNotFoundError,
     NotSupposedToHappenError,
 )
+from walytis_beta_tools.log import logger_blockchain_model as logger
+
 from ._experimental.generic_blockchain import (
     _GenericBlockchainImpl as GenericBlockchain,
 )
 from .walytis_beta_interface import (
-    WALYTIS_BETA,
     BlocksListener,
     create_block,
     create_blockchain,
@@ -51,9 +54,6 @@ from .walytis_beta_interface import (
     get_peers,
     join_blockchain,
 )
-from collections.abc import Generator
-from walytis_beta_tools._experimental.generic_block import GenericBlock
-from time import sleep
 
 N_STARTUP_BLOCKS = (
     400  # how many of this blockchain's  blocks we should load on startup

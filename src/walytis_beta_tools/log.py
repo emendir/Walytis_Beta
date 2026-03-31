@@ -1,8 +1,9 @@
-from emtest.log_utils import get_app_log_dir
 import logging
 import os
-from logging.handlers import RotatingFileHandler
 from datetime import datetime
+from logging.handlers import RotatingFileHandler
+
+from emtest.log_utils import get_app_log_dir
 
 # Formatter
 # formatter = logging.Formatter(

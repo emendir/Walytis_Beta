@@ -5,14 +5,14 @@
 import json
 import os
 from tempfile import NamedTemporaryFile
-
 from threading import Thread
-from walytis_beta_tools.log import logger_networking as logger
+
 from brenthy_tools_beta.utils import (  # pylint: disable=unused-import
     bytes_to_string,
 )
 
 from walytis_beta_tools import block_model
+from walytis_beta_tools.log import logger_networking as logger
 
 from .networking import ipfs
 

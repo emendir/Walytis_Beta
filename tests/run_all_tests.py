@@ -1,11 +1,10 @@
 """Run all tests in all variations."""
 
-from emtest import ensure_dir_exists
-from datetime import datetime
 import os
 import sys
+from datetime import datetime
 
-from emtest import set_env_var, env_vars
+from emtest import ensure_dir_exists, env_vars, set_env_var
 
 WORKDIR = os.path.dirname(__file__)
 os.chdir(WORKDIR)

@@ -3,6 +3,7 @@
 # pylint: disable=import-error
 
 import json
+import os
 import os.path
 import shutil
 import tempfile
@@ -10,16 +11,17 @@ from abc import ABC
 from threading import Event, Lock
 
 from walytis_beta_tools.log import logger_appdata as logger
-import os
 
 walytis_beta_appdata_dir = ""
-from emtest import ensure_dirs_exist, ensure_dir_exists
+from emtest import ensure_dir_exists, ensure_dirs_exist
+
 
 def set_appdata_dir(appdata_dir: str):
     global walytis_beta_appdata_dir
     logger.info(f"Walytis: Setting appdata: {walytis_beta_appdata_dir}")
     walytis_beta_appdata_dir = appdata_dir
     ensure_dirs_exist(_get_temp_root_dir(), walytis_beta_appdata_dir)
+
 
 def get_walytis_appdata_dir():
     return ensure_dir_exists(walytis_beta_appdata_dir)

@@ -1,14 +1,16 @@
-
-
 from __future__ import annotations
-from collections.abc import Generator
 
+from collections.abc import Generator
 from datetime import datetime
 from typing import Generic, Type, TypeVar
 
 from walytis_beta_tools._experimental.ipfs_interface import ipfs
+from walytis_beta_tools.block_model import (
+    Block,
+    decode_long_id,
+    short_from_long_id,
+)
 
-from walytis_beta_tools.block_model import Block, decode_long_id, short_from_long_id
 from ..exceptions import (
     BlockIntegrityError,
     BlockNotFoundError,
@@ -16,7 +18,6 @@ from ..exceptions import (
 
 
 class BlockLazilyLoaded(Block):
-
     def __init__(self, long_id: bytearray | bytes):
         """Initialise an empty block object, not yet valid on a blockchain."""
         Block.__init__(self)
@@ -27,9 +28,7 @@ class BlockLazilyLoaded(Block):
         self._decoded_id = False
 
     @classmethod
-    def from_id(
-        cls, long_id: bytearray
-    ):
+    def from_id(cls, long_id: bytearray):
         return cls(long_id=long_id)
 
     @classmethod
@@ -43,18 +42,18 @@ class BlockLazilyLoaded(Block):
 
         block.__class__ = cls
         if (
-            block._blockchain_version and
-            block._ipfs_cid and
-            block._creator_id and
-            block._creation_time and
-            block._topics and
-            block._content_length and
-            block._content_hash_algorithm and
-            block._content_hash and
-            block._n_parents and    # won't work for genesis, but it's only one
-            block._parents_hash_algorithm and
-            block._parents_hash and
-            block._parents
+            block._blockchain_version
+            and block._ipfs_cid
+            and block._creator_id
+            and block._creation_time
+            and block._topics
+            and block._content_length
+            and block._content_hash_algorithm
+            and block._content_hash
+            and block._n_parents  # won't work for genesis, but it's only one
+            and block._parents_hash_algorithm
+            and block._parents_hash
+            and block._parents
         ):
             block._decoded_id = True
         return block
@@ -83,7 +82,7 @@ class BlockLazilyLoaded(Block):
     def _load_content(self) -> None:
         block_data = ipfs.files.read(self.ipfs_cid)
         content_separator = block_data.index(bytearray([0, 0, 0, 0, 0]))
-        content = block_data[content_separator + 5:]
+        content = block_data[content_separator + 5 :]
 
         self._content = content
         if not self.check_integrity(ignore_filedata=True):
@@ -147,7 +146,7 @@ class BlockLazilyLoaded(Block):
 
 
 # a type variable restricted to subclasses of Block
-BlockType = TypeVar('BlockType', bound=Block)
+BlockType = TypeVar("BlockType", bound=Block)
 
 
 class BlocksList(dict, Generic[BlockType]):
@@ -159,18 +158,16 @@ class BlocksList(dict, Generic[BlockType]):
 
     @classmethod
     def from_blocks(
-        cls: Type['BlocksList[BlockType]'],
+        cls: Type["BlocksList[BlockType]"],
         blocks: list[BlockType],
-        block_class: Type[BlockType]
-    ) -> 'BlocksList[BlockType]':
+        block_class: Type[BlockType],
+    ) -> "BlocksList[BlockType]":
         if blocks and not isinstance(blocks[0], block_class):
             raise TypeError(
                 f"Blocks are of type {type(blocks[0])}, not {block_class}"
             )
         # Use dict.fromkeys() to create the dictionary efficiently
-        blocks_dict = dict([
-            (bytes(block.long_id), block) for block in blocks
-        ])
+        blocks_dict = dict([(bytes(block.long_id), block) for block in blocks])
 
         # Cast the dictionary to an instance of BlocksList
         # Create an uninitialized instance of the class
@@ -186,15 +183,17 @@ class BlocksList(dict, Generic[BlockType]):
 
     @classmethod
     def from_block_ids(
-        cls: Type['BlocksList[BlockType]'],
+        cls: Type["BlocksList[BlockType]"],
         block_ids: list[bytes],
-        block_class: Type[BlockType]
-    ) -> 'BlocksList[BlockType]':
-
-        if block_ids and bytearray([0, 0, 0, 0]) not in bytearray(block_ids[0]):
+        block_class: Type[BlockType],
+    ) -> "BlocksList[BlockType]":
+        if block_ids and bytearray([0, 0, 0, 0]) not in bytearray(
+            block_ids[0]
+        ):
             print(block_ids[0])
             raise ValueError(
-                "It looks like you passed an short ID or invalid ID as a parameter.")
+                "It looks like you passed an short ID or invalid ID as a parameter."
+            )
         if block_ids and isinstance(block_ids[0], bytearray):
             block_ids = [bytes(block_id) for block_id in block_ids]
 
@@ -216,7 +215,8 @@ class BlocksList(dict, Generic[BlockType]):
     def add_block_id(self, block_id: bytes | bytearray):
         if bytearray([0, 0, 0, 0]) not in bytearray(block_id):
             raise ValueError(
-                "It looks like you passed an short ID or invalid ID as a parameter.")
+                "It looks like you passed an short ID or invalid ID as a parameter."
+            )
         if isinstance(block_id, bytearray):
             block_id = bytes(block_id)
         self.update({block_id: None})
@@ -228,13 +228,14 @@ class BlocksList(dict, Generic[BlockType]):
             )
         dict.__setitem__(self, bytes(block.long_id), block)
 
-    def __getitem__(self,  block_id: bytes) -> BlockType:
+    def __getitem__(self, block_id: bytes) -> BlockType:
         try:
             block = dict.__getitem__(self, block_id)
         except KeyError:
             if bytearray([0, 0, 0, 0]) not in block_id:
                 raise ValueError(
-                    "It looks like you passed an short ID or invalid ID as a parameter.")
+                    "It looks like you passed an short ID or invalid ID as a parameter."
+                )
             else:
                 raise BlockNotFoundError("Block ID not found in BlocksList")
         if not block:

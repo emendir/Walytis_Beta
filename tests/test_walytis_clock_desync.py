@@ -1,26 +1,24 @@
-from datetime import datetime
-from testing_utils import cleanup_ipfs, collect_all_test_logs, stop_walytis
-import _auto_run_with_pytest  # noqa
-from testing_utils import get_logs_and_delete_dockers, DOCKER_LOG_FILES
-from emtest import get_pytest_report_dirs
-from testing_utils import get_logs_and_delete_dockers, DOCKER_LOG_FILES
-from emtest import polite_wait, get_pytest_report_dirs
+import json
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-import json
-from brenthy_tools_beta.utils import time_to_string, string_to_time
-from testing_utils import get_logs_and_delete_dockers
+
+import _auto_run_with_pytest  # noqa
+import pytest
+from brenthy_tools_beta.utils import string_to_time
+from emtest import polite_wait
+from testing_utils import (
+    cleanup_ipfs,
+    collect_all_test_logs,
+    stop_walytis,
+)
 
 if True:
-    from conftest import get_rebuild_docker
-
-    from emtest import await_thread_cleanup
-    from build_docker import build_docker_image
+    from datetime import timedelta
 
     from brenthy_docker import BrenthyDocker, delete_containers
-
-    import pytest
-    from datetime import timedelta
+    from build_docker import build_docker_image
+    from conftest import get_rebuild_docker, logger_tests
+    from emtest import await_thread_cleanup
 
 
 # walytis_beta_api.log.PRINT_DEBUG = True
@@ -66,6 +64,7 @@ class SharedData:
 shared_data = SharedData()
 
 
+@pytest.mark.dependency()
 def test_preparations() -> None:
     """Get everything needed to run the tests ready."""
     print("Running preps...")
@@ -117,6 +116,7 @@ def test_preparations() -> None:
     shared_data.brenthy_docker_3.get_ipfs_id()
 
 
+@pytest.mark.dependency(depends=["test_preparations"])
 def test_create_blockchains():
     shared_data.blockchain_1 = docker_create_blockchain(
         shared_data.brenthy_docker_1
@@ -142,6 +142,7 @@ def test_create_blockchains():
     )
 
 
+@pytest.mark.dependency(depends=["test_create_blockchains"])
 def test_clocks_are_desynced():
     assert (
         shared_data.blockchain_2.creation_time
@@ -155,6 +156,7 @@ def test_clocks_are_desynced():
     )
 
 
+@pytest.mark.dependency(depends=["test_clocks_are_desynced"])
 def test_join_blockchains():
     print("Joining on container 1 from blockchain of container 2...")
     docker_join_blockchain(
@@ -182,6 +184,7 @@ def test_join_blockchains():
     )
 
 
+@pytest.mark.dependency(depends=["test_join_blockchains"])
 def test_block_sync():
     polite_wait(SYNC_DUR)
     brenthy_docker_1 = shared_data.brenthy_docker_1
@@ -216,7 +219,7 @@ docker_scripts.docker_create_blockchain()
 docker_scripts.docker_add_block("BLOCK_CONTENT_STR".encode(), "BLOCK_TOPIC")
 blockchain_data = docker_scripts.docker_get_blockchain_data()
 docker_scripts.docker_terminate_blockchain()
-print(blockchain_data)
+print("DOCKER", blockchain_data)
 """
 DOCKER_CODE_JOIN_BLOCKCHAIN = f"""
 {DOCKER_CODE_PRELUDE}
@@ -257,7 +260,7 @@ except AssertionError:
     print("Temporal relationships between block timestamps not as expected.")
     success = False
 docker_scripts.docker_terminate_blockchain()
-print(int(success))
+print('DOCKER: ', int(success))
 """
 
 
@@ -275,15 +278,21 @@ def docker_create_blockchain(
         docker_code_create_blockchain, python_cmd=PYTHON_FAKETIME_CMD
     )
 
-    last_line = output.split("\n")[-1].strip()
     try:
+        last_line = [
+            line.strip().strip("DOCKER: ")
+            for line in output.split("\n")
+            if line.strip().startswith("DOCKER")
+        ][-1].strip()
         result = json.loads(last_line)
         blockchain_id = result["blockchain_id"]
         appdata_cid = result["appdata_cid"]
         creation_time = string_to_time(result["creation_time"])
     except (json.JSONDecodeError, IndexError):
-        print(output)
-        raise Exception("Failed to create blockchain in docker container.")
+        logger_tests.error(output)
+        error_message = "Failed to create blockchain in docker container."
+        logger_tests.error(error_message)
+        raise Exception(error_message)
     return BlockchainInfo(blockchain_id, appdata_cid, creation_time)
 
 
@@ -324,7 +333,11 @@ def docker_check_blocks(
     output = container.run_python_code(
         docker_code_check_blocks, python_cmd=PYTHON_FAKETIME_CMD
     )
-    last_line = output.split("\n")[-1].strip()
+    last_line = [
+        line.strip().strip("DOCKER: ")
+        for line in output.split("\n")
+        if line.strip().startswith("DOCKER")
+    ][-1].strip()
     match last_line:
         case "0":
             print(f"OUTPUT\n{output}")
@@ -345,9 +358,9 @@ def test_cleanup(
     test_report_dirs: list[str],
 ) -> None:
     """Ensure all resources and threads used by tests are cleaned up."""
-    shared_data.blockchain_1.terminate()
-    shared_data.blockchain_2.terminate()
-    shared_data.blockchain_3.terminate()
+    # shared_data.blockchain_1.terminate()
+    # shared_data.blockchain_2.terminate()
+    # shared_data.blockchain_3.terminate()
     stop_walytis()
     cleanup_ipfs()
     collect_all_test_logs(

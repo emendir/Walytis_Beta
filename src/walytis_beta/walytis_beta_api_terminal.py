@@ -1,29 +1,21 @@
 """Machinery for handling WalytisAPI requests."""
 
 # pylint: disable=import-error
-from typing import Callable
 import json
 import os
+from typing import Callable
 
-from walytis_beta_tools.log import logger_api as logger
 from brenthy_tools_beta.utils import (
     bytes_to_string,
     from_b255_no_0s,
+    make_directory_readable,
+    make_file_readable,
     string_to_bytes,
     string_to_time,
 )
 from brenthy_tools_beta.version_utils import decode_version, encode_version
-from brenthy_tools_beta.utils import (
-    make_file_readable,
-    make_directory_readable,
-)
 
-from . import walytis_beta
 from walytis_beta_tools.block_model import short_from_long_id
-from walytis_beta_tools.versions import (
-    WALYTIS_BETA_API_PROTOCOL_VERSION,
-    WALYTIS_BETA_CORE_VERSION,
-)
 from walytis_beta_tools.exceptions import (
     BLOCK_NOT_FOUND,
     BLOCKCHAIN_EXISTS_MESSAGE,
@@ -31,6 +23,13 @@ from walytis_beta_tools.exceptions import (
     NO_SUCH_INVITATION_MESSAGE,
     WALYTIS_BETA_ERROR_MESSAGE,
 )
+from walytis_beta_tools.log import logger_api as logger
+from walytis_beta_tools.versions import (
+    WALYTIS_BETA_API_PROTOCOL_VERSION,
+    WALYTIS_BETA_CORE_VERSION,
+)
+
+from . import walytis_beta
 
 
 def list_blockchains() -> bytes:
@@ -284,9 +283,7 @@ def get_blockchain_data(payload: bytearray) -> bytes:
 
 
 def get_peers(payload: bytearray) -> bytes:
-    """
-    Returns a list of known peers in order of most recently contacted first.
-    """
+    """Returns a list of known peers in order of most recently contacted first."""
     blockchain = walytis_beta.get_blockchain(payload.decode())
     if not blockchain:
         return json.dumps(
@@ -308,9 +305,7 @@ def get_peers(payload: bytearray) -> bytes:
 
 
 def get_invitations(payload: bytearray) -> bytes:
-    """
-    Get the list of currently active invitations for the specified blockchain.
-    """
+    """Get the list of currently active invitations for the specified blockchain."""
     blockchain = walytis_beta.get_blockchain(payload.decode())
     if blockchain:
         return json.dumps(
@@ -327,10 +322,7 @@ def get_invitations(payload: bytearray) -> bytes:
 
 
 def create_invitation(payload: bytearray) -> bytes:
-    """
-    Create a code which another computer can use to join this blockchain.
-    """
-
+    """Create a code which another computer can use to join this blockchain."""
     data = json.loads(payload.decode())
     blockchain = walytis_beta.get_blockchain(data["blockchain_id"])
     if not blockchain:
@@ -349,10 +341,7 @@ def create_invitation(payload: bytearray) -> bytes:
 
 
 def delete_invitation(payload: bytearray) -> bytes:
-    """
-    Delete a invitation from the blockchain.
-    """
-
+    """Delete a invitation from the blockchain."""
     data = json.loads(payload.decode())
     blockchain = walytis_beta.get_blockchain(data["blockchain_id"])
     if not blockchain:
@@ -428,8 +417,7 @@ def get_walytis_beta_version() -> bytes:
 
 
 def request_router(request: bytearray) -> bytes:
-    """
-    This function processes all requests incoming from the apps,
+    """This function processes all requests incoming from the apps,
     relaying them to the correct specialised task-specific handlers.
     """
     try:

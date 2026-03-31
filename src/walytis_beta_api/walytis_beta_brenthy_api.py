@@ -9,7 +9,6 @@ which is in turn intended for use by the Walytis_Beta API user.
 """
 
 from __future__ import annotations
-from walytis_beta_tools.log import logger_api as logger
 
 import json
 from datetime import datetime
@@ -28,6 +27,7 @@ from brenthy_tools_beta.version_utils import (
     decode_version,
     encode_version,
 )
+
 from walytis_beta_tools._experimental.ipfs_interface import ipfs
 from walytis_beta_tools.block_model import (
     Block,
@@ -44,6 +44,7 @@ from walytis_beta_tools.exceptions import (
     WalytisBugError,
     WalytisReplyDecodeError,
 )
+from walytis_beta_tools.log import logger_api as logger
 from walytis_beta_tools.versions import (
     WALYTIS_BETA_API_PROTOCOL_VERSION,
     WALYTIS_BETA_API_VERSION,

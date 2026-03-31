@@ -1,12 +1,13 @@
-from .config import (
-    get_ipfs_tk_mode,
-    IpfsTkModes,
-    IPFS_REPO_DIR,
-    DEF_IPFS_REPO_DIR,
-)
+import os
 
 from walytis_beta_tools.log import logger
-import os
+
+from .config import (
+    DEF_IPFS_REPO_DIR,
+    IPFS_REPO_DIR,
+    IpfsTkModes,
+    get_ipfs_tk_mode,
+)
 
 if get_ipfs_tk_mode() == IpfsTkModes.EMBEDDED:
     if not os.path.exists(IPFS_REPO_DIR):

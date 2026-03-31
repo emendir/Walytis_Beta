@@ -1,28 +1,14 @@
 """Core Walytis blockchain functionality."""
 # pylint: disable=import-error
 
-from .walytis_beta_appdata import (
-    BlockchainAppdata,
-    create_temp_dir,
-    get_walytis_appdata_dir,
-)
-from .block_ancestry import remove_ancestors, remove_future_blocks
-from .networking import Networking, ipfs
-from .exceptions import BlockchainNotInitialised, BlockchainTerminatedError
-from .block_records import BlockRecords
-from .block_networking import (
-    Block,
-    IpfsCidExistsError,
-)
-from . import walytis_beta_api_terminal
 import copy
 import json
+import logging
 import os
 import shutil
 import threading
-import time
 import traceback
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from random import randint, seed
 from threading import Lock, Thread
 from time import sleep
@@ -36,6 +22,7 @@ from brenthy_tools_beta.utils import (
 )
 from brenthy_tools_beta.version_utils import decode_version, is_version_greater
 from ecies.utils import generate_key
+
 from walytis_beta_tools.block_model import (
     decode_long_id,
     decode_short_id,
@@ -46,8 +33,21 @@ from walytis_beta_tools.exceptions import NotSupposedToHappenError
 # import api_terminal as AppCom
 from walytis_beta_tools.log import logger, logger_join
 from walytis_beta_tools.versions import WALYTIS_BETA_CORE_VERSION
-from datetime import timezone
-import logging
+
+from . import walytis_beta_api_terminal
+from .block_ancestry import remove_ancestors
+from .block_networking import (
+    Block,
+    IpfsCidExistsError,
+)
+from .block_records import BlockRecords
+from .exceptions import BlockchainNotInitialised, BlockchainTerminatedError
+from .networking import Networking, ipfs
+from .walytis_beta_appdata import (
+    BlockchainAppdata,
+    create_temp_dir,
+    get_walytis_appdata_dir,
+)
 
 logger_join.setLevel(logging.DEBUG)
 
@@ -853,7 +853,6 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         Returns:
             list: long IDs of blocks
         """
-
         long_ids = remove_ancestors(self, blocks)
         if short_ids:
             return [short_from_long_id(long_id) for long_id in long_ids]

@@ -9,13 +9,12 @@ ID recording format: long_id + 000000
 """
 
 import os
+from datetime import timedelta, timezone
 
-from .networking import ipfs, IPFS_PIN_CACHE_AGE_SEC
-from datetime import timezone, timedelta
+from .networking import IPFS_PIN_CACHE_AGE_SEC, ipfs
 
 if True:
     # pylint: disable=import-error
-    from walytis_beta_tools.log import logger_block_records as logger
     from brenthy_tools_beta.utils import (
         from_b255_no_0s,
         string_to_time,
@@ -23,20 +22,22 @@ if True:
         to_b255_no_0s,
     )
 
+    from walytis_beta_tools.log import logger_block_records as logger
+
 import traceback
 from abc import ABC, abstractmethod
 from datetime import datetime
 from threading import Event, Lock
 
-from walytis_beta_tools.exceptions import (
-    InvalidBlockIdError,
-    NotSupposedToHappenError,
-)
 from walytis_beta_tools.block_model import (
     Block,
     decode_long_id,
     decode_short_id,
     short_from_long_id,
+)
+from walytis_beta_tools.exceptions import (
+    InvalidBlockIdError,
+    NotSupposedToHappenError,
 )
 
 MAX_BLOCKS_CACHE = 100  # maximum size of block cache

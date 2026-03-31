@@ -1,18 +1,13 @@
 """Test that Walytis' local block store works."""
 
 # This import allows us to run this script with either pytest or python
-from tqdm import tqdm
-import os
-import shutil
 
 import _auto_run_with_pytest  # noqa
 import pytest
 import testing_utils
-import walytis_beta_embedded
-from conftest import BRENTHY_DIR
 from emtest import await_thread_cleanup
-from testing_utils import get_rebuild_docker, shared_data
-from walytis_beta_tools._experimental.ipfs_interface import ipfs
+from testing_utils import shared_data
+from tqdm import tqdm
 
 from walytis_beta_tools._experimental.config import (
     WalytisTestModes,
@@ -23,14 +18,13 @@ if True:
     import run
 
     run.TRY_INSTALL = False
+    import logging
+
     import walytis_beta_api
-    import walytis_beta
     from walytis_beta_tools.log import (
-        logger_block_records,
         console_handler,
         file_handler,
     )
-    import logging
 
     # logger_block_records.setLevel(logging.DEBUG)
     console_handler.setLevel(logging.DEBUG)
@@ -51,7 +45,6 @@ def setup_module():
 
 def test_preparations() -> None:
     """Get everything needed to run the tests ready."""
-
     testing_utils.run_walytis()
 
 

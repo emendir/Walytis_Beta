@@ -5,15 +5,14 @@ Don't run pytest yet, compatibility with it hasn't been fully tested.
 Simply execute this script instead.
 """
 
-from testing_utils import cleanup_ipfs, collect_all_test_logs
-from testing_utils import collect_all_test_logs
 import os
 import sys
-from datetime import timezone
-from datetime import datetime
+from datetime import datetime, timezone
 
 import _auto_run_with_pytest  # noqa
 from emtest import await_thread_cleanup
+from testing_utils import collect_all_test_logs
+
 from walytis_beta_api import Block
 
 if True:
@@ -28,6 +27,7 @@ if True:
     from blockchains.Walytis_Beta.src.walytis_beta_tools.versions import (
         WALYTIS_BETA_CORE_VERSION,
     )
+
     from walytis_beta_tools.block_model import Block
 
 

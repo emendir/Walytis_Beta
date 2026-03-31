@@ -1,7 +1,9 @@
 import json
 import os
 import tempfile
-from brenthy_tools_beta.utils import time_to_string, string_to_time
+
+from brenthy_tools_beta.utils import time_to_string
+
 import walytis_beta_api
 from walytis_beta_api import (
     Blockchain,

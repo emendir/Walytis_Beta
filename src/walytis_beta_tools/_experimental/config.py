@@ -1,9 +1,8 @@
 import os
-from ipfs_tk_generics.client import IpfsClient
-from walytis_beta_tools.log import logger
-
 from enum import Enum
+
 from environs import Env
+from ipfs_tk_generics.client import IpfsClient
 
 env = Env()
 # initialise IPFS
