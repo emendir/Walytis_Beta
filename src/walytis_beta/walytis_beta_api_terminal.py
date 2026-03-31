@@ -13,7 +13,7 @@ from brenthy_tools_beta.utils import (
     string_to_bytes,
     string_to_time,
 )
-from brenthy_tools_beta.version_utils import decode_version, encode_version
+from brenthy_tools_beta.version_utils import encode_version
 
 from walytis_beta_tools.block_model import short_from_long_id
 from walytis_beta_tools.exceptions import (
@@ -283,7 +283,7 @@ def get_blockchain_data(payload: bytearray) -> bytes:
 
 
 def get_peers(payload: bytearray) -> bytes:
-    """Returns a list of known peers in order of most recently contacted first."""
+    """Return a list of known peers in order of most recently contacted first."""
     blockchain = walytis_beta.get_blockchain(payload.decode())
     if not blockchain:
         return json.dumps(
@@ -410,15 +410,16 @@ def join_blockchain(payload: bytearray) -> bytes:
 
 
 def get_walytis_beta_version() -> bytes:
-    """Get the Walytis_Beta node version"""
+    """Get the Walytis_Beta node version."""
     return json.dumps(
         {"walytis_beta_core_version": WALYTIS_BETA_CORE_VERSION}
     ).encode()
 
 
 def request_router(request: bytearray) -> bytes:
-    """This function processes all requests incoming from the apps,
-    relaying them to the correct specialised task-specific handlers.
+    """Process all requests incoming from the apps.
+
+    Relay them to the correct specialised task-specific handlers.
     """
     try:
         function = request[: request.index(bytearray([0]))].decode()

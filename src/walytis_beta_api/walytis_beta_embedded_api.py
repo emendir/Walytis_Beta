@@ -114,7 +114,7 @@ TBlocksListener = TypeVar("TBlocksListener", bound=BaseBlocksListener)
 
 class WalytisBetaDirectInterface(BaseWalytisBetaInterface):
     @classproperty
-    def BlocksListener(cls) -> Type[DirectBlocksListener]:
+    def BlocksListener(cls) -> Type[_DirectBlocksListener]:
         return _DirectBlocksListener
 
     @classmethod

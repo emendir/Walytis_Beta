@@ -33,7 +33,7 @@ class BlockLazilyLoaded(Block):
 
     @classmethod
     def from_block(cls, block: Block):
-        """Turn a trusted Block object into a BlockLazilyLoaded"""
+        """Turn a trusted Block object into a BlockLazilyLoaded."""
         if not isinstance(block, Block):
             raise TypeError(
                 f"BlockLazilyLoaded.from_block: block must be of type {Block}"

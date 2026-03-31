@@ -951,7 +951,5 @@ class WalytisBetaNetApi(BaseWalytisBetaInterface):
     def _get_block_long_from_short_id(
         cls, blockchain_id: str, short_id: bytearray
     ):
-        """This function is needed for BACKWARDS COMPATIBILITY with older versions
-        of Walytis_Beta Core.
-        """
+        """Needed for BACKWARDS COMPATIBILITY with older versions of Walytis_Beta Core."""
         return cls.get_block(blockchain_id, short_id).long_id

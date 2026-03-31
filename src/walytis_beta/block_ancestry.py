@@ -1,8 +1,14 @@
 """Machinery for processing blocks' ancestries."""
 
+from __future__ import annotations
+
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 # from .walytis_beta import Blockchain
+if TYPE_CHECKING:
+    from .walytis_beta import Blockchain
+
 from walytis_beta_tools.block_model import (
     Block,
     decode_long_id,
