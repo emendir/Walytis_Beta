@@ -16,9 +16,14 @@ from brenthy_tools_beta.utils import (  # pylint: disable=unused-import
     from_b255_no_0s,
     to_b255_no_0s,
 )
-from brenthy_tools_beta.version_utils import decode_version, encode_version
+from brenthy_tools_beta.version_utils import (
+    decode_version,
+    encode_version,
+    is_version_greater,
+)
 
 from walytis_beta_tools.log import logger_block_model as logger
+from walytis_beta_tools.versions import WALYTIS_BETA_CORE_VERSION
 
 from ._experimental.generic_block import _GenericBlockImpl as GenericBlock
 from .exceptions import BlockIntegrityError, InvalidBlockIdError
@@ -103,6 +108,86 @@ class Block(GenericBlock):
         block._parents = parents
         block._file_data = file_data
         block._blockchain_version = blockchain_version
+        return block
+
+    def from_filedata(block_data: bytearray, ipfs_cid: str) -> "Block":
+        """Create a block given the content of a blockfile.
+
+        WARNING: This only populates the block fields read from the data.
+        It DOES NOT:
+        - check the IPFS CID
+        - generate the block ID
+        """
+        # making a copy of the data to work with
+        data = bytearray(block_data)
+
+        blockchain_version = decode_version(
+            data[: data.index(bytearray([0, 0]))]
+        )
+
+        # If the block has a greater major version than the Walytis_Beta
+        # version we are, we can't process this block, so return
+        if is_version_greater(
+            blockchain_version[:-2], WALYTIS_BETA_CORE_VERSION[:-2]
+        ):
+            logger.error(
+                "Walytis_Beta.read_block: can't process block with newer "
+                f"Walytis_Beta version. Block: {blockchain_version}"
+                f"Us: {WALYTIS_BETA_CORE_VERSION}"
+            )
+            return None
+
+        # extract metadata block (separated from content by [0,0,0,0,0])
+        # and splt it into is subcomponents separated by [0,0]
+        content_separator = data.index(bytearray([0, 0, 0, 0, 0]))
+        blockfile_header = data[:content_separator].split(
+            bytearray([0, 0, 0, 0])
+        )
+        metadata = blockfile_header[0].split(bytearray([0, 0]))
+        # logger.info(data)
+        # logger.info(blockfile_header)
+        # logger.info(metadata)
+        if len(blockfile_header) > 1:
+            parents = blockfile_header[1].split(bytearray([0, 0, 0]))
+        else:
+            parents = []
+            # logger.info("Genesis block")
+        # content sits between metadata and block_hash
+        content = data[content_separator + 5 :]
+
+        # # duplicate
+        # blockchain_version = decode_version(metadata[0])
+        creator_id = metadata[1]
+        creation_time = decode_timestamp(metadata[2])
+
+        topics = [
+            topic.decode() for topic in metadata[3].split(bytearray([0]))
+        ]
+        content_length = from_b255_no_0s(metadata[4])
+        content_hash_algorithm = metadata[5].decode()
+        content_hash = metadata[6]
+
+        n_parents = from_b255_no_0s(metadata[7])
+        parents_hash_algorithm = metadata[8].decode()
+        parents_hash = metadata[9]
+
+        # creating a new block object from the decoded block data
+        block = Block.from_metadata(
+            blockchain_version=blockchain_version,
+            creator_id=creator_id,
+            creation_time=creation_time,
+            topics=topics,
+            content_length=content_length,
+            content_hash_algorithm=content_hash_algorithm,
+            content_hash=content_hash,
+            content=content,
+            n_parents=n_parents,
+            parents_hash_algorithm=parents_hash_algorithm,
+            parents_hash=parents_hash,
+            parents=parents,
+            ipfs_cid=ipfs_cid,
+            file_data=bytearray(block_data),
+        )
         return block
 
     def generate_content_hash(self) -> bytearray | None:

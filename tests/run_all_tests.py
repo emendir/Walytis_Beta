@@ -1,3 +1,4 @@
+#!/usr/bin/env python
 """Run all tests in all variations."""
 
 import os
