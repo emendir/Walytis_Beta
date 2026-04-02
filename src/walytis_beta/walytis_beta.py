@@ -454,7 +454,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
 
         return block
 
-    def publish_new_block(self, block: Block):
+    def publish_new_block(self, block: Block) -> None:
         walytis_beta_api_terminal.publish_event(
             self.blockchain_id,
             message={"block_id": bytes_to_string(block.short_id)},
@@ -536,7 +536,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         logger.info(f"{self.name[:10]}:  Finished processing new block.")
         return block
 
-    def on_block_confirmed(self, block: Block):
+    def on_block_confirmed(self, block: Block) -> None:
         # if the block is not already known to us
         if not self.check_new_block(block):
             with self.endblocks_lock:

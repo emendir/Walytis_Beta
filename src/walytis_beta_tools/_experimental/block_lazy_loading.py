@@ -212,7 +212,7 @@ class BlocksList(dict, Generic[BlockType]):
 
         return blocks_list
 
-    def add_block_id(self, block_id: bytes | bytearray):
+    def add_block_id(self, block_id: bytes | bytearray) -> None:
         if bytearray([0, 0, 0, 0]) not in bytearray(block_id):
             raise ValueError(
                 "It looks like you passed an short ID or invalid ID as a parameter."
@@ -221,7 +221,7 @@ class BlocksList(dict, Generic[BlockType]):
             block_id = bytes(block_id)
         self.update({block_id: None})
 
-    def add_block(self, block: BlockType):
+    def add_block(self, block: BlockType) -> None:
         if not isinstance(block, self.block_class):
             raise ValueError(
                 f"block must be of type {self.block_class}, not {type(block)}"

@@ -9,7 +9,8 @@ from emtest import (
 from testing_paths import EMBEDDED_DIR, SRC_DIR
 
 
-def load_walytis():
+def load_walytis() -> None:
+    """Load Walytis modules."""
     # ensure IPFS is initialised via Walytis_Beta.networking, not walytis_beta_api
     from walytis_beta_tools._experimental.config import (
         WalytisTestModes,

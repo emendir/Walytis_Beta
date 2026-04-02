@@ -212,7 +212,6 @@ def get_latest_blocks(payload: bytearray) -> bytes:
                     "blockchain_id": blockchain.blockchain_id,
                 }
             ).encode()
-        block_id = data.get("block short_id")
         amount, since_date, topics, long_ids = (
             data.get("amount"),
             data.get("since_date"),
@@ -475,9 +474,6 @@ def request_router(request: bytearray) -> bytes:
 
 def api_request_handler(request: bytearray) -> bytearray:
     """Handle incoming WalytisAPI requests."""
-    walytis_beta_api_version = decode_version(
-        request[: request.index(bytearray([0]))]
-    )
     payload = request[request.index(bytearray([0])) + 1 :]
     reply = request_router(payload)
     return (
@@ -490,7 +486,7 @@ def api_request_handler(request: bytearray) -> bytearray:
 _publish_event_handlers: list[Callable[[dict, list[str]], None]] = []
 
 
-def add_eventhandler(eventhandler: Callable[[dict, list[str]], None]):
+def add_eventhandler(eventhandler: Callable[[dict, list[str]], None]) -> None:
     _publish_event_handlers.append(eventhandler)
 
 

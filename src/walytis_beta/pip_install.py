@@ -11,7 +11,8 @@ import shutil
 import pip
 
 
-def run():
+def run() -> None:
+    """Run the pip install."""
     # list of directories that need to be deleted before running pip install
     dirs_to_delete = ["walytis_beta_api.egg-info", "build"]
 

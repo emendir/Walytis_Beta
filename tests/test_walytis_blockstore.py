@@ -48,7 +48,8 @@ if True:
     )
 
 
-def setup_module():
+def setup_module() -> None:
+    """Set up the test module."""
     if not get_walytis_test_mode() == WalytisTestModes.EMBEDDED:
         print(
             f"Skipping this test, because WALYTIS_TEST_MODE is "

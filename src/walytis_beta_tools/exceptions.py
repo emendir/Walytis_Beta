@@ -17,7 +17,8 @@ class WalytisReplyDecodeError(Exception):
         self.message = message
         self.reply = str(reply)
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return string representation."""
         return self.message + " \n" + self.reply
 
 
@@ -32,7 +33,8 @@ class WalytisBugError(Exception):
         self.message = message
         self.error_message = message
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return string representation."""
         if self.error_message:
             return f"{self.message}\nWalytis says: {self.error_message}"
         return self.message
@@ -47,7 +49,8 @@ class NoSuchBlockchainError(Exception):
         self.blockchain_id = blockchain_id
         self.blockchain_name = blockchain_name
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return string representation."""
         if self.blockchain_id:
             self.message = "We have no blockchain with the specified id: "
             self.message += self.blockchain_id
@@ -66,7 +69,8 @@ class BlockchainAlreadyExistsError(Exception):
         self.blockchain_id = blockchain_id
         self.blockchain_name = blockchain_name
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return string representation."""
         if self.blockchain_id:
             self.message = (
                 "We already have a blockchain with the specified id: "
@@ -88,7 +92,8 @@ class NoSuchInvitationError(Exception):
     def __init__(self, message: str = message):
         self.message = message
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return string representation."""
         return self.message
 
 
@@ -103,7 +108,8 @@ class JoinFailureError(Exception):
         self.message = message
         self.error_message = error_message
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return string representation."""
         if self.error_message:
             return self.message + "\n" + self.error_message
         return self.message
@@ -117,7 +123,8 @@ class BlockNotFoundError(Exception):
     def __init__(self, message: str = def_message):
         self.message = message
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return string representation."""
         return self.message
 
 
@@ -130,7 +137,8 @@ class BlockCreationError(Exception):
         self.message = message
         self.blockchain_name = blockchain_name
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return string representation."""
         if self.blockchain_name:
             return f"{self.message} Blockchain: {self.blockchain_name}"
         return self.message
@@ -147,7 +155,8 @@ class InvalidBlockIdError(Exception):
         else:
             self.message = self.def_message
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return string representation."""
         return self.message
 
 
@@ -164,7 +173,8 @@ class BlockIntegrityError(Exception):
         self.sought_id = sought_id
         self.received_id = received_id
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return string representation."""
         stri = self.message
         if self.sought_id:
             stri += "\n" + str(self.sought_id)
@@ -181,7 +191,8 @@ class NotSupposedToHappenError(Exception):
     def __init__(self, message: str = def_message):
         self.message = message
 
-    def __str__(self):
+    def __str__(self) -> str:
+        """Return string representation."""
         return self.message
 
 

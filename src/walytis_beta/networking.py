@@ -76,7 +76,7 @@ class Networking(ABC):
         )
         self.pin_checker_thr.start()
 
-    def renew_ipfs_pin_cache(self):
+    def renew_ipfs_pin_cache(self) -> None:
         while not self._terminate:
             ipfs.files.list_pins(cids_only=True)
             self.wait_seconds(IPFS_PIN_RENEWAL_PERIOD_SEC)

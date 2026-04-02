@@ -1,5 +1,5 @@
-import sys
 import os
+import sys
 
 WORKDIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.append(WORKDIR)
@@ -10,11 +10,11 @@ sys.path.insert(0, WALYTIS_SRC_DIR)
 if True:
     from src import walytis_beta
     from src.walytis_beta import (
-        run_blockchains,
-        terminate,
         add_eventhandler,
-        set_appdata_dir,
         api_request_handler,
         get_walytis_appdata_dir,
+        run_blockchains,
+        set_appdata_dir,
+        terminate,
         version,
     )

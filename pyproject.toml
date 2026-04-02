@@ -25,4 +25,9 @@ version = {attr= "walytis_beta_tools.versions._WALYTIS_BETA_PACKAGE_VERSION"}
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["walytis_beta", "walytis_beta_tools", "walytis_beta_tools._experimental", "walytis_beta_api","walytis_beta_api._experimental"]
-namespaces = false 
+namespaces = false
+
+[tool.mypy]
+explicit_package_bases = true
+ignore_missing_imports = true
+exclude = ["_experimental"]

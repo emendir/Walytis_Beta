@@ -10,5 +10,6 @@ See `walytis_beta_tools.block_model`
 PREFERRED_HASH_ALGORITHM = "sha512"
 
 print(
-    "DEPRECATING: import from walytis_beta_api instead of walytis_beta_api.block_model"
+    "DEPRECATING: import from walytis_beta_api "
+    "instead of walytis_beta_api.block_model"
 )

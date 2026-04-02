@@ -16,14 +16,16 @@ walytis_beta_appdata_dir = ""
 from emtest import ensure_dir_exists, ensure_dirs_exist
 
 
-def set_appdata_dir(appdata_dir: str):
+def set_appdata_dir(appdata_dir: str) -> None:
+    """Set the appdata directory."""
     global walytis_beta_appdata_dir
     logger.info(f"Walytis: Setting appdata: {walytis_beta_appdata_dir}")
     walytis_beta_appdata_dir = appdata_dir
     ensure_dirs_exist(_get_temp_root_dir(), walytis_beta_appdata_dir)
 
 
-def get_walytis_appdata_dir():
+def get_walytis_appdata_dir() -> str:
+    """Get the Walytis appdata directory."""
     return ensure_dir_exists(walytis_beta_appdata_dir)
 
 
@@ -31,7 +33,8 @@ def _get_temp_root_dir():
     return ensure_dir_exists(os.path.join(walytis_beta_appdata_dir, ".tmp"))
 
 
-def create_temp_dir():
+def create_temp_dir() -> str:
+    """Create a temporary directory."""
     return tempfile.mkdtemp(dir=_get_temp_root_dir())
 
 

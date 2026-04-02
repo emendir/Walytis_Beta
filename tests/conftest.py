@@ -81,7 +81,7 @@ def test_module_start_time(
     return datetime.now()
 
 
-def get_rebuild_docker(default: bool):
+def get_rebuild_docker(default: bool) -> bool:
     return env_vars.bool("TESTS_REBUILD_DOCKER", default=default)
 
 

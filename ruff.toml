@@ -30,14 +30,16 @@ exclude = [
     "site-packages",
     "venv",
     "WebPublish",
-    "WebSite"
+    "WebSite",
+    "docs",
+    "legacy_packaging",
+    "__init__.py",
 ]
 line-length = 79
 [lint]
 select = ["PL","E", "W", "D", "F", "ANN", "INP", "I", "RSE", "FA"]
 ignore = [
 "FA102",  # Missing `from __future__ import annotations`, but uses PEP 604 union
-"ANN101",  # annotation for self method
 "ANN204", # Missing return type annotation for special method `__init__`
 "PLW0603", # Using the global statement to update `update_blockchain_blocks_listener` is discouraged
 "RSE102", # Unnecessary parentheses on raised exception

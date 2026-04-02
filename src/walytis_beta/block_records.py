@@ -80,7 +80,7 @@ class BlockRecords(ABC):
         self.block_record_initialised = Event()
         self.index_dir = self.known_blocks_index_dir
 
-    def load_block_records(self, ensure_ipfs_pinned=True):
+    def load_block_records(self, ensure_ipfs_pinned=True) -> None:
         logger.debug("Loading block records...")
         self.load_block_records_index()
         if ensure_ipfs_pinned:

@@ -22,7 +22,7 @@ class SharedData:
 shared_data = SharedData()
 
 
-def docker_create_blockchain():
+def docker_create_blockchain() -> None:
     shared_data.blockchain = Blockchain.create()
     appdata_path = shared_data.blockchain.get_blockchain_data()
     assert os.path.isfile(appdata_path), "Got blockchain appdata."
@@ -41,25 +41,25 @@ def docker_get_blockchain_data() -> str:
     )
 
 
-def docker_add_block(content: bytes, topic: str):
+def docker_add_block(content: bytes, topic: str) -> None:
     shared_data.blockchain.add_block(content, topic)
 
 
-def docker_does_block_topic_exist(topic: str):
+def docker_does_block_topic_exist(topic: str) -> bool:
     for block in shared_data.blockchain.get_blocks():
         if topic in block.topics:
             return True
     return False
 
 
-def docker_terminate_blockchain():
+def docker_terminate_blockchain() -> None:
     shared_data.blockchain.terminate()
 
 
 def docker_load_blockchain(
     bc_id: str,
     appdata_cid: str,
-):
+) -> None:
     if bc_id not in walytis_beta_api.list_blockchain_ids():
         try:
             download_tempdir = tempfile.mkdtemp()
@@ -77,7 +77,7 @@ def docker_load_blockchain(
 def docker_1_part_1(
     bc_id: str,
     appdata_cid: str,
-):
+) -> None:
     docker_load_blockchain(bc_id, appdata_cid)
     shared_data.blockchain.add_block(MESSAGE_2.encode())
     shared_data.blockchain.add_block(MESSAGE_2.encode())
@@ -88,7 +88,7 @@ def docker_1_part_1(
 def docker_2_part_1(
     bc_id: str,
     appdata_cid: str,
-):
+) -> None:
     docker_load_blockchain(bc_id, appdata_cid)
     shared_data.blockchain.add_block(MESSAGE_3.encode())
     shared_data.blockchain.add_block(MESSAGE_3.encode())
@@ -99,7 +99,7 @@ def docker_2_part_1(
 def docker_1_part_2(
     bc_id: str,
     appdata_cid: str,
-):
+) -> None:
     docker_load_blockchain(bc_id, appdata_cid)
     print(
         [

@@ -117,7 +117,7 @@ def test_preparations() -> None:
 
 
 @pytest.mark.dependency(depends=["test_preparations"])
-def test_create_blockchains():
+def test_create_blockchains() -> None:
     shared_data.blockchain_1 = docker_create_blockchain(
         shared_data.brenthy_docker_1
     )
@@ -143,7 +143,7 @@ def test_create_blockchains():
 
 
 @pytest.mark.dependency(depends=["test_create_blockchains"])
-def test_clocks_are_desynced():
+def test_clocks_are_desynced() -> None:
     assert (
         shared_data.blockchain_2.creation_time
         - shared_data.blockchain_1.creation_time
@@ -157,7 +157,7 @@ def test_clocks_are_desynced():
 
 
 @pytest.mark.dependency(depends=["test_clocks_are_desynced"])
-def test_join_blockchains():
+def test_join_blockchains() -> None:
     print("Joining on container 1 from blockchain of container 2...")
     docker_join_blockchain(
         shared_data.brenthy_docker_1, shared_data.blockchain_2
@@ -185,7 +185,7 @@ def test_join_blockchains():
 
 
 @pytest.mark.dependency(depends=["test_join_blockchains"])
-def test_block_sync():
+def test_block_sync() -> None:
     polite_wait(SYNC_DUR)
     brenthy_docker_1 = shared_data.brenthy_docker_1
     brenthy_docker_2 = shared_data.brenthy_docker_2
