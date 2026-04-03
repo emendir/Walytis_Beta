@@ -62,10 +62,10 @@ JOIN_COMMS_FILE_TIMEOUT_S = 30
 
 
 class Blockchain(BlockchainAppdata, BlockRecords, Networking):
-    """The Walytis_Beta blockchain.
+    """The core Walytis blockchain machinery.
 
-    Brenthy can run any number of blockchain types.
-    This is the blockchain whose invention lead to the development of Brenthy.
+    A flexible, lightweight, nonlinear blockchain,
+    serving as a P2P distributed database.
 
     OOOOOOOOOO
     OOἅλυσιςOO
@@ -127,6 +127,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
                     for long_id in self.load_latest_block_ids(
                         N_STARTUP_ENDBLOCKS
                     )
+                    if long_id != self.get_genesis_block()
                 ]
             )
 
@@ -155,7 +156,6 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         """Perform the blockchain creation procedure."""
         self._genesis = True
         self.check_alive()  # ensure this Blockchain object isn't shutting down
-
         # initialise the part of the uninitialised BlockRecords which we need
         self.block_id_cache = []
 
@@ -225,6 +225,16 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         )
         Networking.__init__(self)
 
+    def update_endblocks(self, short_id: bytearray):
+        with self.endblocks_lock:
+            if short_id in self.current_endblocks:
+                return
+
+            # add block to current_endblocks, remove ancestors
+            self.current_endblocks = self.remove_ancestors(
+                self.current_endblocks + [short_id]
+            )
+
     def create_block(
         self, content: bytearray | bytes, topics: list[str] = []
     ) -> Block:
@@ -269,7 +279,9 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         block_parents = []
         # Adding parent blocks
         with self.endblocks_lock:
-            block_parents = [x for x in self.current_endblocks]  # copy list
+            for endblock in self.current_endblocks:
+                if endblock not in block_parents:
+                    block_parents.append(endblock)
 
         if len(block_parents) == 0 and not self._genesis:
             error_message = (
@@ -356,12 +368,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         else:
             self.check_new_block(block)
 
-        with self.endblocks_lock:
-            if block.short_id not in self.current_endblocks:
-                # add block to current_endblocks, remove ancestors
-                self.current_endblocks = self.remove_ancestors(
-                    self.current_endblocks + [block.short_id]
-                )
+        self.update_endblocks(block.short_id)
         logger.info(
             f"{self.name[:10]}:  Finished adding new block to the blockchain."
         )
@@ -536,12 +543,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
     def on_block_confirmed(self, block: Block) -> None:
         # if the block is not already known to us
         if not self.check_new_block(block):
-            with self.endblocks_lock:
-                if block.short_id not in self.current_endblocks:
-                    # add block to current_endblocks, remove ancestors
-                    self.current_endblocks = self.remove_ancestors(
-                        self.current_endblocks + [block.short_id]
-                    )
+            self.update_endblocks(block.short_id)
 
             logger.info(
                 f"{self.name[:10]}:  sending received block to "
@@ -609,6 +611,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
                 logger.warning(
                     f"{self.name[:10]}: blockchain_manager.Readblock: "
                     "self.check_blocks_parents returned 'invalid'.  "
+                    f"Block CID: {block.ipfs_cid} "
                     f"Topics: {block.topics}"
                 )
                 return None
@@ -729,6 +732,8 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
                 f"{self.name[:10]}:  Block has repeated parents. "
                 "Block not accepted."
             )
+            parent_cids = [decode_short_id(parent) for parent in parents]
+            [logger.warning(parent) for parent in parent_cids]
             return "invalid"
 
         # Ensure there are at least two parents:
