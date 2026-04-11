@@ -282,7 +282,7 @@ def get_blockchain_data(payload: bytearray) -> bytes:
 
 
 def get_peers(payload: bytearray) -> bytes:
-    """Return a list of known peers in order of most recently contacted first."""
+    """Return a list of known peers in order of decreasing contact recency."""
     blockchain = walytis_beta.get_blockchain(payload.decode())
     if not blockchain:
         return json.dumps(
@@ -304,7 +304,7 @@ def get_peers(payload: bytearray) -> bytes:
 
 
 def get_invitations(payload: bytearray) -> bytes:
-    """Get the list of currently active invitations for the specified blockchain."""
+    """Get the currently active invitations for the specified blockchain."""
     blockchain = walytis_beta.get_blockchain(payload.decode())
     if blockchain:
         return json.dumps(
@@ -487,6 +487,7 @@ _publish_event_handlers: list[Callable[[dict, list[str]], None]] = []
 
 
 def add_eventhandler(eventhandler: Callable[[dict, list[str]], None]) -> None:
+    """Add an event handler for pubsub publications."""
     _publish_event_handlers.append(eventhandler)
 
 

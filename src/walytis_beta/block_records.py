@@ -80,7 +80,8 @@ class BlockRecords(ABC):
         self.block_record_initialised = Event()
         self.index_dir = self.known_blocks_index_dir
 
-    def load_block_records(self, ensure_ipfs_pinned=True) -> None:
+    def load_block_records(self, ensure_ipfs_pinned: bool = True) -> None:
+        """Load this blockchain's record of block IDs into memory."""
         logger.debug("Loading block records...")
         self.load_block_records_index()
         if ensure_ipfs_pinned:
@@ -88,6 +89,7 @@ class BlockRecords(ABC):
         self.block_record_initialised.set()
 
     def create_block_records(self, birth_time: datetime) -> None:
+        """Create this blockchain's block record file."""
         assert not self.index_files
         self.create_new_index_file(birth_time)
         self.load_block_records(ensure_ipfs_pinned=False)
@@ -259,12 +261,13 @@ class BlockRecords(ABC):
                     # Reading the length of the next ID
                     next_id_length_255 = bytearray([])
 
-                    # going through one byte of the block_id length number after the
-                    # other until we reach 0, the code for the end of the block_id
-                    # length number
+                    # going through one byte of the block_id length number
+                    # after the other until we reach 0, the code for the end of
+                    # the block_id length number
                     while True:
                         byte = file_reader.read(1)
-                        # if we've finished reading the ID length code, break the loop
+                        # if we've finished reading the ID length code, break
+                        # the loop
                         if byte == bytearray([0]):
                             break
                         elif (
@@ -284,10 +287,11 @@ class BlockRecords(ABC):
                         logger.error(
                             f"{self.name[:10]}: "
                             "error in the Block ID records in index file"
-                            f" {file}. Block ID entry was not followed by the entry "
-                            "separator bytearray([0,0,0,0,0,0])."
+                            f" {file}. Block ID entry was not followed by the "
+                            "entry separator bytearray([0,0,0,0,0,0])."
                         )
-                        # ID_count (we don't know how many IDs were stored in the file)
+                        # ID_count (we don't know how many IDs were stored in
+                        # the file)
 
                         return None
                     # finished reading index entry
@@ -303,8 +307,8 @@ class BlockRecords(ABC):
                             return index_entry
                     elif list_ids:
                         entry_list.append(index_entry)
-                    # incrementing the counter that keeps track of how many IDs have
-                    # been processed so far
+                    # incrementing the counter that keeps track of how many IDs
+                    # have been processed so far
                     ID_count = ID_count + 1
 
     def is_block_known(self, block_id: bytearray) -> bool:
@@ -485,6 +489,7 @@ class BlockRecords(ABC):
         return self.load_block_from_cid(ipfs_cid)
 
     def load_block_from_cid(self, ipfs_cid: str) -> Block | None:
+        """Load a block Block object given its IPFS CID."""
         block_data = ipfs.files.read(ipfs_cid)
         block = self.read_block(block_data, ipfs_cid, live=False)
         return block
@@ -520,7 +525,7 @@ class BlockRecords(ABC):
         for file in index_files:
             self.index_files_times.append((file, string_to_time(file)))
 
-    def create_new_index_file(self, filetime=None) -> str:
+    def create_new_index_file(self, filetime: datetime | None = None) -> str:
         """Create a new index file for storing block IDs."""
         logger.debug("Creating new index file")
         self.check_alive()  # ensure this Blockchain object isn't shutting down

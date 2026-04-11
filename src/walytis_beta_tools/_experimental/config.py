@@ -44,7 +44,7 @@ class WalytisBetaApiTypes(Enum):
     WALYTIS_BETA_DIRECT_API = 1
 
 
-def get_walytis_beta_api_type():
+def get_walytis_beta_api_type() -> str:
     return env.enum(
         "WALYTIS_BETA_API_TYPE",
         enum=WalytisBetaApiTypes,

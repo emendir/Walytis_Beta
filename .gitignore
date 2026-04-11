@@ -33,3 +33,4 @@ publish.py
 generate_docs.py
 docs/WalyTechDocs*
 tests/cli_tools
+*.html

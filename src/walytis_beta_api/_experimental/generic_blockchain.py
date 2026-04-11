@@ -61,6 +61,7 @@ class _GenericBlockchainImpl(GenericBlockchain):
         self.blockchain_id = ""
 
         self._block_received_handler = None
+        self._block_ids: list[bytearray] = []
 
     @property
     def blockchain_id(self) -> str:

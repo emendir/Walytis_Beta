@@ -77,6 +77,7 @@ class Networking(ABC):
         self.pin_checker_thr.start()
 
     def renew_ipfs_pin_cache(self) -> None:
+        """Update our cache of pinned IPFS content."""
         while not self._terminate:
             ipfs.files.list_pins(cids_only=True)
             self.wait_seconds(IPFS_PIN_RENEWAL_PERIOD_SEC)
@@ -122,7 +123,10 @@ class Networking(ABC):
             self.new_block_published(block_id)
 
         elif message == "Leaf blocks:":
-            # logger.info(f"PubSub: Received leaf blocks broadcast on {self.name[:10]}.")
+            # logger.info(
+            #     "PubSub: Received leaf blocks broadcast on "
+            #     f"{self.name[:10]}."
+            # )
             self.lastcoms_time = datetime.now(timezone.utc)
             # leaf_blocks = [
             #     string_to_bytes(block_id) for block_id in data["leaf_blocks"]
@@ -233,7 +237,8 @@ class Networking(ABC):
             )
             self.wait_seconds(waiting_duration)
 
-    def get_pubsub_peers(self):
+    def get_pubsub_peers(self) -> list[str]:
+        """Get a list of IPFS peers currently listing on our pubsub channel."""
         if (
             datetime.now(timezone.utc) - self._last_pubsub_peers_check
         ).total_seconds() > PUBSUB_PEERS_CHECK_INTERVALL_S:

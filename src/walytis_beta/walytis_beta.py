@@ -1,5 +1,4 @@
 """Core Walytis blockchain functionality."""
-# pylint: disable=import-error
 
 import copy
 import json
@@ -51,11 +50,17 @@ logger_join.setLevel(logging.DEBUG)
 # a variable with this blockchain's name so that we don't missspell it
 WALYTIS_BETA = "Walytis_Beta"
 
+# the minimum number of parent blocks any block after the genesis blocks should
+# have
+MIN_NUM_PARENTS = 2
+
 # from brenthy_tools_beta.utils import string_to_bytes, bytes_to_string
 N_GENESIS_BLOCKS = 5
+
 # how many blocks we load at startup
 # for use as potential parent blocks for blocks we create
 N_STARTUP_ENDBLOCKS = 10
+
 
 JOIN_COMMS_TIMEOUT_S = 10
 JOIN_COMMS_FILE_TIMEOUT_S = 30
@@ -225,7 +230,12 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         )
         Networking.__init__(self)
 
-    def update_endblocks(self, short_id: bytearray):
+    def update_endblocks(self, short_id: bytearray) -> None:
+        """Add the given block short ID to our list of endblocks.
+
+        Ensures the list of current endblocks contains no duplicate blocks or
+        ancestors.
+        """
         with self.endblocks_lock:
             if short_id in self.current_endblocks:
                 return
@@ -296,23 +306,6 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
 
         # sort parent blocks
         block_parents.sort()
-
-        # # ensure that all parent blocks have older timestamps than this block
-        # if [
-        #     prnt_id
-        #     for prnt_id in block_parents
-        #     if decode_short_id(prnt_id)["creation_time"] > block_creation_time
-        # ]:
-        #     self.create_block_lock.release()
-        #
-        #     error_message = (
-        #         "walytis_beta.Blockchain.create_block: Parent block's creation"
-        #         " time is greater than this block's creation time "
-        #         f"{block_creation_time}. This is a bug because it should have "
-        #         "been checked before."
-        #     )
-        #     logger.error(error_message)
-        #     raise NotSupposedToHappenError(error_message)
 
         block_creator_id = self.ipfs_peer_id.encode("utf-8")
         block_topics = topics
@@ -459,6 +452,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         return block
 
     def publish_new_block(self, block: Block) -> None:
+        """Inform all listenting API clients of the new block."""
         walytis_beta_api_terminal.publish_event(
             self.blockchain_id,
             message={"block_id": bytes_to_string(block.short_id)},
@@ -473,7 +467,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         self.download_and_process_block(short_id)
 
     def download_and_process_block(
-        self, long_id: bytearray, live=True
+        self, long_id: bytearray, live: bool = True
     ) -> Block | None:
         """Download a new block, add it to our block history if it is ok."""
         self.check_alive()  # ensure this Blockchain object isn't shutting down
@@ -541,6 +535,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         return block
 
     def on_block_confirmed(self, block: Block) -> None:
+        """Handle a newly processed validated block."""
         # if the block is not already known to us
         if not self.check_new_block(block):
             self.update_endblocks(block.short_id)
@@ -602,7 +597,9 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         # of a running blockchain:
         if live:
             # Check block's parents
-            # logger.info(f"{self.name[:10]}:  read_block: Checking parents...")
+            # logger.info(
+            # f"{self.name[:10]}:  read_block: Checking parents..."
+            # )
             result = self.check_blocks_parents(block.parents)
             logger.info(
                 f"{self.name[:10]}:  read_block: Checked parents: {result}"
@@ -737,7 +734,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
             return "invalid"
 
         # Ensure there are at least two parents:
-        if len(parents) < 2:
+        if len(parents) < MIN_NUM_PARENTS:
             logger.warning(f"Block has {len(parents)} parents")
             return "invalid"
 
@@ -764,7 +761,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
 
         # ensure no parents are ancestors of each other
         # remove genesis parent if block has only one direct parent
-        if len(parents) == 2 and genesis_short_id in parents:
+        if len(parents) == MIN_NUM_PARENTS and genesis_short_id in parents:
             parents.remove(genesis_short_id)
         if len(parents) != len(self.remove_ancestors(parents)):
             logger.warning(
@@ -816,9 +813,12 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         if num_confirmed > 0:
             self.check_on_unconfirmed_blocks()
         # logger.info(
-        #     f"{self.name[:10]} Unconfirmed Blocks: {len(self.unconfirmed_blocks)}"
+        #     f"{self.name[:10]} Unconfirmed Blocks: "
+        #     f"{len(self.unconfirmed_blocks)}"
         # )
-        # logger.info(f"{self.name[:10]} Blocks to Find: {len(self.blocks_to_find)}")
+        # logger.info(
+        # f"{self.name[:10]} Blocks to Find: {len(self.blocks_to_find)}"
+        # )
 
     def look_for_blocks_to_find(self) -> None:
         """Try to get blocks we have heard about but don't have."""
@@ -1338,7 +1338,8 @@ def run_blockchains() -> None:
     if not get_walytis_appdata_dir():
         error_message = (
             "Walytis appdata directory not set!\n"
-            "Call `walytis_api.set_appdata_dir() before calling run_blockchains`"
+            "Call `walytis_api.set_appdata_dir()` "
+            "before calling run_blockchains"
         )
         logger.error(error_message)
         raise Exception(error_message)

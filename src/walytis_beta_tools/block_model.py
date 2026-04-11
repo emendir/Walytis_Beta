@@ -7,6 +7,7 @@ from copy import deepcopy
 # from random import randint
 from datetime import datetime, timezone
 from secrets import randbits
+from typing import Self
 
 from brenthy_tools_beta.utils import (  # pylint: disable=unused-import
     bytes_from_b255_no_0s,
@@ -66,7 +67,8 @@ class Block(GenericBlock):
         self.__integrity_checked = False
 
     @classmethod
-    def from_id(cls, long_id: bytearray):
+    def from_id(cls, long_id: bytearray) -> Self:
+        """Create a block object with only its long ID set."""
         block = cls()
         block._long_id = long_id
         return block
@@ -488,7 +490,6 @@ class Block(GenericBlock):
 
         self._long_id = long_id
 
-        decode_long_id(long_id)
         return long_id
 
     def generate_file_data(

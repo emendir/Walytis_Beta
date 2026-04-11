@@ -2,11 +2,12 @@
 
 from abc import ABC, abstractclassmethod, abstractproperty
 from datetime import datetime, timezone
+from typing import Self
 
 
 class GenericBlock(ABC):
     @abstractclassmethod
-    def from_id(cls, long_id: bytearray):
+    def from_id(cls, long_id: bytearray) -> Self:
         pass
 
     @abstractproperty

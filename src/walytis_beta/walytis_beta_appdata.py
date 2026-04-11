@@ -10,10 +10,11 @@ import tempfile
 from abc import ABC
 from threading import Event, Lock
 
+from emtest import ensure_dir_exists, ensure_dirs_exist
+
 from walytis_beta_tools.log import logger_appdata as logger
 
 walytis_beta_appdata_dir = ""
-from emtest import ensure_dir_exists, ensure_dirs_exist
 
 
 def set_appdata_dir(appdata_dir: str) -> None:
@@ -29,7 +30,7 @@ def get_walytis_appdata_dir() -> str:
     return ensure_dir_exists(walytis_beta_appdata_dir)
 
 
-def _get_temp_root_dir():
+def _get_temp_root_dir() -> str:
     return ensure_dir_exists(os.path.join(walytis_beta_appdata_dir, ".tmp"))
 
 

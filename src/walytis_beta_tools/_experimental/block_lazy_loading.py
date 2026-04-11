@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from datetime import datetime
-from typing import Generic, Type, TypeVar
+from typing import Generic, Self, Type, TypeVar
 
 from walytis_beta_tools._experimental.ipfs_interface import ipfs
 from walytis_beta_tools.block_model import (
@@ -28,11 +28,12 @@ class BlockLazilyLoaded(Block):
         self._decoded_id = False
 
     @classmethod
-    def from_id(cls, long_id: bytearray):
+    def from_id(cls, long_id: bytearray) -> Self:
+        """Create a block object with only its long ID set."""
         return cls(long_id=long_id)
 
     @classmethod
-    def from_block(cls, block: Block):
+    def from_block(cls, block: Block) -> Self:
         """Turn a trusted Block object into a BlockLazilyLoaded."""
         if not isinstance(block, Block):
             raise TypeError(
@@ -192,7 +193,8 @@ class BlocksList(dict, Generic[BlockType]):
         ):
             print(block_ids[0])
             raise ValueError(
-                "It looks like you passed an short ID or invalid ID as a parameter."
+                "It looks like you passed an short ID or invalid ID "
+                "for a long id."
             )
         if block_ids and isinstance(block_ids[0], bytearray):
             block_ids = [bytes(block_id) for block_id in block_ids]
@@ -215,7 +217,8 @@ class BlocksList(dict, Generic[BlockType]):
     def add_block_id(self, block_id: bytes | bytearray) -> None:
         if bytearray([0, 0, 0, 0]) not in bytearray(block_id):
             raise ValueError(
-                "It looks like you passed an short ID or invalid ID as a parameter."
+                "It looks like you passed an short ID or invalid ID "
+                "for a long id."
             )
         if isinstance(block_id, bytearray):
             block_id = bytes(block_id)
@@ -234,7 +237,8 @@ class BlocksList(dict, Generic[BlockType]):
         except KeyError:
             if bytearray([0, 0, 0, 0]) not in block_id:
                 raise ValueError(
-                    "It looks like you passed an short ID or invalid ID as a parameter."
+                    "It looks like you passed an short ID or invalid ID "
+                    "for a long id."
                 )
             else:
                 raise BlockNotFoundError("Block ID not found in BlocksList")
@@ -258,10 +262,10 @@ class BlocksList(dict, Generic[BlockType]):
         for block_id in block_ids:
             yield self.__getitem__(block_id)
 
-    def get_long_ids(self):
+    def get_long_ids(self) -> list[bytes]:
         return list(self.keys())
 
-    def get_short_ids(self):
+    def get_short_ids(self) -> list[bytearray]:
         return [short_from_long_id(long_id) for long_id in list(self.keys())]
 
     def get_num_blocks(self) -> int:

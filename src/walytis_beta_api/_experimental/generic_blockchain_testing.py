@@ -3,6 +3,7 @@
 import random
 import string
 from random import randint
+from typing import Any, Type
 
 from walytis_beta_api._experimental.generic_blockchain import (
     GenericBlock,
@@ -14,7 +15,7 @@ from walytis_beta_api._experimental.generic_blockchain import (
 N_BLOCK_TOPICS_TO_TEST = 4
 
 
-def _generate_random_bytes():
+def _generate_random_bytes() -> bytearray:
     data_length = randint(1, 100)
     data = bytearray([0]) * data_length
     for i in range(data_length):
@@ -22,7 +23,7 @@ def _generate_random_bytes():
     return data
 
 
-def _generate_random_string(length=8) -> str:
+def _generate_random_string(length: int = 8) -> str:
     # Choose from lowercase and uppercase letters
     # letters = string.ascii_letters  # This is a-zA-Z
     letters = string.printable  # all printable characters
@@ -53,7 +54,7 @@ def _test_add_block(
 
 
 def run_generic_blockchain_test(
-    blockchain_type, **kwargs
+    blockchain_type: Type[GenericBlockchain], **kwargs: Any
 ) -> GenericBlockchain:
     if not issubclass(blockchain_type, GenericBlockchain):
         raise ValueError(
@@ -61,7 +62,8 @@ def run_generic_blockchain_test(
             "`walytis_beta_api._experimental.generic_blockchain.GenericBlockchain`"
         )
     blockchain: GenericBlockchain = blockchain_type(**kwargs)
-    # assert blockchain.get_num_blocks() == 0, "Provided blockchain shouldn't expose blocks yet"
+    # assert blockchain.get_num_blocks() == 0, "Provided blockchain shouldn't
+    # expose blocks yet"
     blocks = [
         _test_add_block(blockchain, i) for i in range(N_BLOCK_TOPICS_TO_TEST)
     ]

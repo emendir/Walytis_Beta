@@ -1,3 +1,5 @@
+"""Logging machinery."""
+
 import logging
 import os
 from datetime import datetime
@@ -13,7 +15,12 @@ MAX_RECORD_NAME_LENGTH = 16
 
 
 class MillisecondFormatter(logging.Formatter):
-    def formatTime(self, record, datefmt=None):
+    """Logging formatter which formats timestamps with milliseconds."""
+
+    def formatTime(
+        self, record: logging.LogRecord, datefmt: str = None
+    ) -> str:
+        """Format the timestamp of the given log record."""
         dt = datetime.fromtimestamp(record.created)
 
         result = dt.strftime(datefmt)
