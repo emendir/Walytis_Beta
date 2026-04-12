@@ -80,7 +80,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
     blocks_finder_thread_cycle_duration_s = 5
     create_block_lock: Lock
 
-    def __init__(self, id: str = "", name: str = ""):
+    def __init__(self, id: str | None = None, name: str = ""):
         """Load an existing blockchain, or creat a new one.
 
         Loads an existing blockchain from appdata if `id` is specified,
@@ -879,10 +879,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         """
         self.check_alive()  # ensure this Blockchain object isn't shutting down
 
-        try:
-            key = json.loads(key)["key"]
-        except:
-            pass
+        key = json.loads(key)["key"]
         for invitation in self.invitations:
             if json.loads(invitation)["key"] == key:
                 return invitation
@@ -966,8 +963,9 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
             )
             try:
                 conv.terminate()
-            except:
-                pass
+            except Exception as e:
+                logger.error(str(e))
+                logger.error("Error terminating Blockchain object.")
 
     def terminate(self) -> None:
         """Stop running this blockchain."""

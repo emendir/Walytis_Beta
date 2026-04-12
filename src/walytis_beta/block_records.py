@@ -201,14 +201,26 @@ class BlockRecords(ABC):
         if task == "find_block":
             find_id = True
             block_id = args
+            if not isinstance(block_id, bytearray):
+                raise TypeError(
+                    f"task find_block requires a bytearray, not {type(args)}"
+                )
             file = self.which_file(block_id)
         elif task == "count_ids":
+            if not isinstance(args, str):
+                raise TypeError(
+                    f"task count_ids requires a str, not {type(args)}"
+                )
             count_ids = True
             file = args
         elif task == "list_ids":
+            if not isinstance(args, str):
+                raise TypeError(
+                    f"task list_ids requires a str, not {type(args)}"
+                )
             list_ids = True
             file = args
-            entry_list = []
+            entry_list: list[bytearray] = []
         else:
             logger.error(
                 f"{self.name[:10]}: "
@@ -232,7 +244,7 @@ class BlockRecords(ABC):
 
             def Finished(
                 success: bool,
-            ) -> int | bytearray | list[bytes] | None:
+            ) -> int | bytearray | list[bytearray] | None:
                 if not success:
                     logger.error(
                         f"{self.name[:10]}: "
@@ -381,7 +393,12 @@ class BlockRecords(ABC):
             return cache_entry
 
         # lookup block from index
-        long_id: bytearray = self.index_file_reader("find_block", short_id)
+        long_id = self.index_file_reader("find_block", short_id)
+        if not isinstance(long_id, bytearray):
+            raise TypeError(
+                f"BUG: index_file_reader didn't return a bytearray, but "
+                f"{type(long_id)}"
+            )
         if not long_id:
             return None
 
@@ -389,7 +406,7 @@ class BlockRecords(ABC):
         self.cache_block(long_id)
         return long_id  # return long ID
 
-    def count_ids(self, filename: str) -> int | None:
+    def count_ids(self, filename: str) -> int:
         """Count how many IDs are in the specified index file.
 
         Args:
@@ -401,7 +418,13 @@ class BlockRecords(ABC):
         """
         self.check_alive()  # ensure this Blockchain object isn't shutting down
 
-        result: int = self.index_file_reader("count_ids", filename)
+        result = self.index_file_reader("count_ids", filename)
+
+        if not isinstance(result, int):
+            raise TypeError(
+                "BUG: index_file_reader didn't return an int, but "
+                f"{type(result)}"
+            )
         if result is None:
             return 0
         else:
@@ -418,7 +441,7 @@ class BlockRecords(ABC):
         self.check_alive()  # ensure this Blockchain object isn't shutting down
 
         self.block_record_initialised.wait()
-        result: list[bytearray] = self.index_file_reader("list_ids", filename)
+        result = self.index_file_reader("list_ids", filename)
         if result is None:
             logger.warning(
                 f"{self.name[:10]}:  BlockRecords.list_ids: index_file_reader "
@@ -426,9 +449,14 @@ class BlockRecords(ABC):
             )
             return []
         else:
+            if not isinstance(result, list):
+                raise TypeError(
+                    "BUG: index_file_reader didn't return a list, but "
+                    f"{type(result)}"
+                )
             return result
 
-    def which_file(self, short_id: bytearray) -> str | None:
+    def which_file(self, short_id: bytearray) -> str:
         """Work out in which index-file the specified ID should be stored."""
         self.check_alive()  # ensure this Blockchain object isn't shutting down
 

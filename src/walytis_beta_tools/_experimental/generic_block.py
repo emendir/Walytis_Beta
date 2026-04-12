@@ -1,12 +1,13 @@
 """Interfaces for `Block` and `Blockchain` classes for blockchain overlays."""
 
-from abc import ABC, abstractclassmethod, abstractproperty
+from abc import ABC, abstractmethod, abstractproperty
 from datetime import datetime, timezone
 from typing import Self
 
 
 class GenericBlock(ABC):
-    @abstractclassmethod
+    @classmethod
+    @abstractmethod
     def from_id(cls, long_id: bytearray) -> Self:
         pass
 

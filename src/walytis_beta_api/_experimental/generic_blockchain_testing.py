@@ -78,7 +78,7 @@ def run_generic_blockchain_test(
     assert success, "No hidden blocks exposed"
     long_block_ids = blockchain.get_block_ids()
     blockchain.terminate()
-    blockchain: GenericBlockchain = blockchain_type(**kwargs)
+    blockchain = blockchain_type(**kwargs)
     assert long_block_ids == blockchain.get_block_ids(), (
         "block_ids correctly reloaded"
     )

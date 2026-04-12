@@ -24,6 +24,7 @@ class BlockLazilyLoaded(Block):
         if isinstance(long_id, bytes):
             long_id = bytearray(long_id)
         self._long_id: bytearray = long_id
+        self._short_id: bytearray
 
         self._decoded_id = False
 
@@ -257,7 +258,7 @@ class BlocksList(dict, Generic[BlockType]):
 
         # reverse order if desired
         if reverse:
-            block_ids = reversed(block_ids)
+            block_ids = list(reversed(block_ids))
 
         for block_id in block_ids:
             yield self.__getitem__(block_id)

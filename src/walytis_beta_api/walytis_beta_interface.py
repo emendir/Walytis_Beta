@@ -27,7 +27,10 @@ from walytis_beta_tools.exceptions import (
 )
 from walytis_beta_tools.log import logger_api as logger
 
-from .walytis_beta_generic_interface import BaseWalytisBetaInterface
+from .walytis_beta_generic_interface import (
+    BaseBlocksListener,
+    BaseWalytisBetaInterface,
+)
 
 # storing this blockchain's name so that we don't missspell it
 WALYTIS_BETA = "Walytis_Beta"
@@ -55,7 +58,8 @@ match get_walytis_beta_api_type():
             f"WALYTIS_BETA_API_TYPE {get_walytis_beta_api_type()}"
         )
 logger.info(_waly)
-BlocksListener = _waly.BlocksListener
+
+BlocksListener: type[BaseBlocksListener] = _waly.BlocksListener
 
 
 # --- Blockchain IDs and Names ---
@@ -94,7 +98,7 @@ def list_blockchain_ids() -> list[str]:
     return _waly.list_blockchain_ids()
 
 
-def get_blockchain_id(blockchain_name: str | bytearray) -> str:
+def get_blockchain_id(blockchain_name: str) -> str:
     """Given a blockchain's name, returns its ID.
 
     If a blockchain's ID is given, it returns the ID.

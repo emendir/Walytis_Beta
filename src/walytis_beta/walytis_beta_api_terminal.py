@@ -64,7 +64,9 @@ def create_blockchain(payload: bytearray) -> bytes:
     return json.dumps(
         {
             "success": bool(blockchain),
-            "blockchain_id": blockchain.blockchain_id,
+            "blockchain_id": blockchain.blockchain_id
+            if blockchain
+            else blockchain_name,
         }
     ).encode()
 
@@ -209,7 +211,7 @@ def get_latest_blocks(payload: bytearray) -> bytes:
                 {
                     "success": False,
                     "error": NO_SUCH_BLOCKCHAIN_MESSAGE,
-                    "blockchain_id": blockchain.blockchain_id,
+                    "blockchain_id": data["blockchain_id"],
                 }
             ).encode()
         amount, since_date, topics, long_ids = (

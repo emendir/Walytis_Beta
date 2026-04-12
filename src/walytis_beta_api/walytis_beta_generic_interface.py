@@ -15,7 +15,7 @@ import shutil
 import tempfile
 from abc import ABC, abstractmethod, abstractproperty
 from datetime import datetime
-from typing import Any, Callable, Generic, Type, TypeVar
+from typing import Callable, Generic, Type, TypeVar
 
 from brenthy_tools_beta.utils import (
     function_name,
@@ -39,14 +39,14 @@ T = TypeVar("T")
 R = TypeVar("R")
 
 
-class classproperty(Generic[T, R]):
+class classproperty(Generic[R]):
     """Decorator for class properties."""
 
-    def __init__(self, func: Callable[[type[T]], R]) -> None:
+    def __init__(self, func) -> None:  # noqa
         self.func = func
 
-    def __get__(self, obj: Any, cls: type[T]) -> R:  # noqa
-        return self.func(cls)
+    def __get__(self, obj, owner) -> R:  # noqa
+        return self.func(owner)  # noqa
 
 
 class BaseBlocksListener(ABC):
@@ -137,14 +137,22 @@ TBlocksListener = TypeVar("TBlocksListener", bound=BaseBlocksListener)
 class BaseWalytisBetaInterface(ABC):
     """Base class defining Walytis Interface functionality."""
 
-    @abstractproperty
-    @classproperty
-    def BlocksListener(cls) -> Type[BaseBlocksListener]:
+    @classmethod
+    @abstractmethod
+    def get_blockslistener_type(cls) -> Type[BaseBlocksListener]:
         """Get the BlocksListener class for the child API class.
 
         Other API types use different BlocksListener classes.
         """
         pass
+
+    @classproperty
+    def BlocksListener(cls) -> type[BaseBlocksListener]:
+        """Get the BlocksListener class for the child API class.
+
+        Other API types use different BlocksListener classes.
+        """
+        return cls.get_blockslistener_type()
 
     @classmethod
     @abstractmethod
@@ -187,7 +195,7 @@ class BaseWalytisBetaInterface(ABC):
         return [id for id, name in cls.list_blockchains()]
 
     @classmethod
-    def get_blockchain_id(cls, blockchain_name: str | bytearray) -> str:
+    def get_blockchain_id(cls, blockchain_name: str) -> str:
         """Given a blockchain's name, returns its ID.
 
         If a blockchain's ID is given, it returns the ID.
@@ -200,11 +208,11 @@ class BaseWalytisBetaInterface(ABC):
         blockchains = cls.list_blockchains()
 
         # if a blockchain id was passed
-        if blockchain_name in [id for id, name in blockchains]:
+        if blockchain_name in [bc_id for bc_id, name in blockchains]:
             return blockchain_name
-        for id, name in blockchains:
+        for bc_id, name in blockchains:
             if name == blockchain_name:
-                return id
+                return bc_id
         error = NoSuchBlockchainError(blockchain_name=blockchain_name)
         logger.error(f"WAPI: {function_name()}: {str(error)}")
         raise error
@@ -583,3 +591,8 @@ class BaseWalytisBetaInterface(ABC):
             Block: a Block object
         """
         pass
+
+
+TBaseWalytisBetaInterface = TypeVar(
+    "TBaseWalytisBetaInterface", bound=BaseWalytisBetaInterface
+)

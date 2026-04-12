@@ -12,15 +12,18 @@ from emtest.log_utils import get_app_log_dir
 #     '%(asctime)s [%(levelname)s] %(name)s: %(message)s'
 # )
 MAX_RECORD_NAME_LENGTH = 16
+LOG_TIMESTAMP_FORMAT = "%Y-%m-%d~%H:%M:%S.%f"
 
 
 class MillisecondFormatter(logging.Formatter):
     """Logging formatter which formats timestamps with milliseconds."""
 
     def formatTime(
-        self, record: logging.LogRecord, datefmt: str = None
+        self, record: logging.LogRecord, datefmt: str | None = None
     ) -> str:
         """Format the timestamp of the given log record."""
+        if not datefmt:
+            datefmt = LOG_TIMESTAMP_FORMAT
         dt = datetime.fromtimestamp(record.created)
 
         result = dt.strftime(datefmt)
@@ -31,8 +34,6 @@ class MillisecondFormatter(logging.Formatter):
 
         return result
 
-
-LOG_TIMESTAMP_FORMAT = "%Y-%m-%d~%H:%M:%S.%f"
 
 # Formatter
 formatter = MillisecondFormatter(

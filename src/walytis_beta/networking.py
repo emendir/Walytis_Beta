@@ -66,7 +66,7 @@ class Networking(ABC):
             self.peer_monitor = PeerMonitor(ipfs, self.ipfs_peers_path)
         self.peer_monitor.file_write_interval_sec = PM_FILE_WRITE_INTERVALL_SEC
         # initialise pubsub peer count tracking
-        self._pubsub_peers = 0
+        self._pubsub_peers: list[str] = []
         self._last_pubsub_peers_check = datetime.now(timezone.utc) - timedelta(
             seconds=PUBSUB_PEERS_CHECK_INTERVALL_S + 1
         )

@@ -47,7 +47,6 @@ from walytis_beta_tools.versions import (
 from .walytis_beta_generic_interface import (
     BaseBlocksListener,
     BaseWalytisBetaInterface,
-    classproperty,
 )
 
 
@@ -115,8 +114,8 @@ TBlocksListener = TypeVar("TBlocksListener", bound=BaseBlocksListener)
 class WalytisBetaDirectInterface(BaseWalytisBetaInterface):
     """Client-side API functionality for using Walytis as embedded lib."""
 
-    @classproperty
-    def BlocksListener(cls) -> Type[_DirectBlocksListener]:
+    @classmethod
+    def get_blockslistener_type(cls) -> Type[_DirectBlocksListener]:
         """Get the BlocksListener class for this API.
 
         Other API types use different BlocksListener classes.

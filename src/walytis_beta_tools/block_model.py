@@ -90,7 +90,7 @@ class Block(GenericBlock):
         parents: list[bytearray],
         file_data: bytearray,
         blockchain_version: tuple,
-    ) -> "Block":
+    ) -> Self:
         """Create a block object with the given fields.
 
         CAREFUL: No checks or generations are performed.
@@ -109,10 +109,11 @@ class Block(GenericBlock):
         block._parents_hash = parents_hash
         block._parents = parents
         block._file_data = file_data
-        block._blockchain_version = blockchain_version
+        block._blockchain_version = list(blockchain_version)
         return block
 
-    def from_filedata(block_data: bytearray, ipfs_cid: str) -> "Block":
+    @classmethod
+    def from_filedata(cls, block_data: bytearray, ipfs_cid: str) -> Self:
         """Create a block given the content of a blockfile.
 
         WARNING: This only populates the block fields read from the data.
@@ -132,12 +133,14 @@ class Block(GenericBlock):
         if is_version_greater(
             blockchain_version[:-2], WALYTIS_BETA_CORE_VERSION[:-2]
         ):
-            logger.error(
+            message = (
                 "Walytis_Beta.read_block: can't process block with newer "
                 f"Walytis_Beta version. Block: {blockchain_version}"
                 f"Us: {WALYTIS_BETA_CORE_VERSION}"
             )
-            return None
+
+            logger.error(message)
+            raise Exception(message)
 
         # extract metadata block (separated from content by [0,0,0,0,0])
         # and splt it into is subcomponents separated by [0,0]
@@ -174,7 +177,7 @@ class Block(GenericBlock):
         parents_hash = metadata[9]
 
         # creating a new block object from the decoded block data
-        block = Block.from_metadata(
+        block = cls.from_metadata(
             blockchain_version=blockchain_version,
             creator_id=creator_id,
             creation_time=creation_time,
@@ -538,7 +541,6 @@ class Block(GenericBlock):
             self._file_data = data
 
             if check_integrity and not self.check_integrity():
-                self._file_data = None
                 raise BlockIntegrityError("Integrity check failed")
             return self.file_data
         except Exception as e:
@@ -602,7 +604,8 @@ def decode_short_id(short_id: bytearray) -> dict:
             "parents_hash_algorithm": metadata[9].decode(),
             "parents_hash": metadata[10],
         }
-    except:
+    except Exception as e:
+        logger.error(str(e))
         raise InvalidBlockIdError()
 
 
@@ -640,12 +643,13 @@ def decode_long_id(long_id: bytearray) -> dict:
         if parents == [bytearray([])]:  # genesis block
             parents = []
         result.update({"parents": parents})
-    except:
+    except Exception as e:
+        logger.error(str(e))
         try:
             _ = decode_short_id(long_id)  # noqa
             error_message = "\nYou passed a short ID instead of a long ID."
-        except:
-            error_message = ""
+        except Exception as e:
+            error_message = str(e)
         raise InvalidBlockIdError(error_message)
     return result
 
@@ -672,6 +676,7 @@ def short_from_long_id(long_id: bytearray) -> bytearray:
         )
     try:
         short_id = long_id.split(bytearray([0, 0, 0, 0]))[0]
-    except:
+    except Exception as e:
+        logger.error(str(e))
         raise InvalidBlockIdError()
     return short_id

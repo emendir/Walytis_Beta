@@ -42,14 +42,14 @@ def create_temp_dir() -> str:
 class BlockchainAppdata(ABC):
     """Blockchain class's appdata machinery, inherited by class Blockchain."""
 
-    id = ""
-    name = ""
-    appdata_dir = ""  # defined in Walytis_Beta
-    invitations_path = ""
-    config_path = ""
-
     def __init__(self):
         """Load this blockchain's attributes from appdata."""
+        self.blockchain_id: str
+        self.name: str
+        self.appdata_dir: str
+        self.invitations_path: str
+        self.config_path: str
+
         self.config_lock = (
             Lock()
         )  # lock for accessing invitations file and config file

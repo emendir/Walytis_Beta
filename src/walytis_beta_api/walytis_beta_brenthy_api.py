@@ -53,7 +53,6 @@ from walytis_beta_tools.versions import (
 from .walytis_beta_generic_interface import (
     BaseBlocksListener,
     BaseWalytisBetaInterface,
-    classproperty,
 )
 
 # storing this blockchain's name so that we don't missspell it
@@ -140,8 +139,8 @@ class _NetBlocksListener(BaseBlocksListener):
 class WalytisBetaNetApi(BaseWalytisBetaInterface):
     """Client-side API functionality for using Walytis via Brenthy."""
 
-    @classproperty
-    def BlocksListener(cls) -> Type[_NetBlocksListener]:
+    @classmethod
+    def get_blockslistener_type(cls) -> Type[_NetBlocksListener]:
         """Get the BlocksListener class for this API.
 
         Other API types use different BlocksListener classes.

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import TYPE_CHECKING
 
 # from .walytis_beta import Blockchain
@@ -12,7 +11,6 @@ if TYPE_CHECKING:
 from walytis_beta_tools.block_model import (
     Block,
     decode_long_id,
-    is_block_id_long,
 )
 from walytis_beta_tools.log import logger_ancestry as logger
 
@@ -96,6 +94,11 @@ def list_unshared_ancestors(
                 # append ancestors parents (as long IDs) to odg
                 for parent in ancestor.parents:
                     long_id = blockchain.find_block(parent)
+                    if not long_id:
+                        logger.error(
+                            "list_unshared_ancestors: couldn't find parent"
+                        )
+                        continue
 
                     if long_id not in block.ancestors:
                         block.ancestors.append(long_id)
@@ -177,40 +180,3 @@ def remove_ancestors(
         if long_id not in unshared_ancestors:
             result.append(long_id)
     return result
-
-
-def _remove_future_blocks(
-    blockchain: "Blockchain",
-    block_ids: list[bytearray],
-    creation_time: datetime,
-) -> list[bytearray]:
-    """Replace block IDs with timestamps in the future with their parents.
-
-    Doesn't remove shared ancestors.
-    """
-    result = []
-    for block_id in block_ids:
-        if is_block_id_long(block_id):
-            long_id = block_id
-        else:
-            long_id = blockchain.find_block(block_id)
-
-        block_metadata = decode_long_id(long_id)
-        if block_metadata["creation_time"] >= creation_time:
-            result += _remove_future_blocks(
-                blockchain, block_metadata["parents"], creation_time
-            )
-            result = list(set(result))  # remove duplicates
-        else:
-            result.append(long_id)
-
-
-def remove_future_blocks(
-    blockchain: "Blockchain",
-    block_ids: list[bytearray],
-    creation_time: datetime,
-) -> list[bytearray]:
-    """Replace block IDs with timestamps in the future with their parents."""
-    return remove_ancestors(
-        _remove_future_blocks(blockchain, block_ids, creation_time)
-    )
