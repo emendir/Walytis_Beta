@@ -70,6 +70,9 @@ class _DirectBlocksListener(BaseBlocksListener):
         self._blockchain_id = WalytisBetaDirectInterface.get_blockchain_id(
             blockchain_id
         )
+        self._blockchain_name = WalytisBetaDirectInterface.get_blockchain_name(
+            blockchain_id
+        )
         self._eventhandler = eventhandler
         if isinstance(topics, str):
             topics = [topics]
@@ -83,7 +86,7 @@ class _DirectBlocksListener(BaseBlocksListener):
         Thread(
             target=self._on_event_received,
             args=(data, topics),
-            name=f"_DirectBlocksListener.eventhandler-{self.blockchain_id}",
+            name=f"{self._blockchain_name}-_DirectBlocksListener.eventhandler",
         ).start()
 
     @property

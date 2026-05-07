@@ -78,7 +78,6 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
     """
 
     blocks_finder_thread_cycle_duration_s = 5
-    create_block_lock: Lock
 
     def __init__(self, id: str | None = None, name: str = ""):
         """Load an existing blockchain, or creat a new one.
@@ -140,7 +139,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         self._blocks_finder_thread = threading.Thread(
             target=self.blocks_finder_thread,
             args=(),
-            name="BlocksFinderThread",
+            name=f"{self.name}-BlocksFinderThread",
         )
         self._blocks_finder_thread.start()
 
@@ -153,7 +152,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         self.block_requester_thread = threading.Thread(
             target=self.leaf_blocks_broadcaster,
             args=(),
-            name="BlockRequesterThread",
+            name=f"{self.name}-BlockRequesterThread",
         )
         self.block_requester_thread.start()
 
@@ -1377,7 +1376,11 @@ def terminate() -> None:
     global blockchains
     threads: list[Thread] = []
     for blockchain in blockchains:
-        thread = Thread(target=blockchain.terminate, args=())
+        thread = Thread(
+            target=blockchain.terminate,
+            args=(),
+            name=f"{blockchain.name}-Walytis-Blockchain",
+        )
         thread.start()
         threads.append(thread)
     for thread in threads:

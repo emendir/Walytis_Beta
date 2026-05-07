@@ -72,7 +72,8 @@ class Networking(ABC):
         )
         self.ipfs_peer_id = ipfs.peer_id
         self.pin_checker_thr = Thread(
-            target=self.renew_ipfs_pin_cache, name="Walytis-Pin-Checker"
+            target=self.renew_ipfs_pin_cache,
+            name=f"{self.name}-Walytis-Pin-Checker",
         )
         self.pin_checker_thr.start()
 
@@ -120,7 +121,8 @@ class Networking(ABC):
             )
             if not block_id:
                 raise Exception("Pubsub Message Handler: Empty block ID")
-            self.new_block_published(block_id)
+            if not self.is_block_known(block_id):
+                self.new_block_published(block_id)
 
         elif message == "Leaf blocks:":
             # logger.info(
@@ -139,16 +141,7 @@ class Networking(ABC):
                 if not self.is_block_known(block_id):
                     self.new_block_published(block_id)
 
-            # Wait random duration
-            # to prevent all nodes from answering at once:
-            try:
-                self.wait_seconds(self.network_random_duration())
-            except BlockchainTerminatedError:
-                return
-
-            # reply with our latest block
-            # (if nobody else has published a newer on in the meantime)
-            self.check_and_publish_leaf_blocks()
+            return
 
     def update_shared_leaf_blocks(
         self, leaf_blocks: list[str], already_locked: bool = False
