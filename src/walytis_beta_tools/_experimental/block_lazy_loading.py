@@ -1,4 +1,5 @@
 from __future__ import annotations
+from .utils import AbstractClassMeta
 
 from collections.abc import Generator
 from datetime import datetime
@@ -151,7 +152,9 @@ class BlockLazilyLoaded(Block):
 BlockType = TypeVar("BlockType", bound=Block)
 
 
-class BlocksList(dict, Generic[BlockType]):
+class BlocksList(dict, Generic[BlockType], metaclass=AbstractClassMeta):
+    """Manage a list of blocks with lazy loading."""
+
     block_class: Type[BlockType]
 
     def __init__(self, block_class: Type[BlockType]):
@@ -164,6 +167,7 @@ class BlocksList(dict, Generic[BlockType]):
         blocks: list[BlockType],
         block_class: Type[BlockType],
     ) -> "BlocksList[BlockType]":
+        """Create a BlocksList object from a list of blocks."""
         if blocks and not isinstance(blocks[0], block_class):
             raise TypeError(
                 f"Blocks are of type {type(blocks[0])}, not {block_class}"
@@ -189,6 +193,7 @@ class BlocksList(dict, Generic[BlockType]):
         block_ids: list[bytes],
         block_class: Type[BlockType],
     ) -> "BlocksList[BlockType]":
+        """Create a BlocksList object from a list of block IDs."""
         if block_ids and bytearray([0, 0, 0, 0]) not in bytearray(
             block_ids[0]
         ):
@@ -216,6 +221,7 @@ class BlocksList(dict, Generic[BlockType]):
         return blocks_list
 
     def add_block_id(self, block_id: bytes | bytearray) -> None:
+        """Add a block ID to this BlocksList, without loading the block."""
         if bytearray([0, 0, 0, 0]) not in bytearray(block_id):
             raise ValueError(
                 "It looks like you passed an short ID or invalid ID "
@@ -226,6 +232,7 @@ class BlocksList(dict, Generic[BlockType]):
         self.update({block_id: None})
 
     def add_block(self, block: BlockType) -> None:
+        """Add a block to this BlocksList."""
         if not isinstance(block, self.block_class):
             raise ValueError(
                 f"block must be of type {self.block_class}, not {type(block)}"
@@ -233,6 +240,7 @@ class BlocksList(dict, Generic[BlockType]):
         dict.__setitem__(self, bytes(block.long_id), block)
 
     def __getitem__(self, block_id: bytes) -> BlockType:
+        """Get or load a block given its ID."""
         try:
             block = dict.__getitem__(self, block_id)
         except KeyError:
@@ -249,11 +257,13 @@ class BlocksList(dict, Generic[BlockType]):
         return block
 
     def get_block(self, block_id: bytes) -> BlockType:
+        """Get or load a block given its ID."""
         return self.__getitem__(block_id)
 
     def get_blocks(
         self, reverse: bool = False
     ) -> Generator[BlockType, None, None]:
+        """Iterate over this BlocksList's blocks."""
         block_ids = self.get_long_ids()
 
         # reverse order if desired
@@ -264,10 +274,13 @@ class BlocksList(dict, Generic[BlockType]):
             yield self.__getitem__(block_id)
 
     def get_long_ids(self) -> list[bytes]:
+        """Get the long block IDs of all blocks."""
         return list(self.keys())
 
     def get_short_ids(self) -> list[bytearray]:
+        """Get the short block IDs of all blocks."""
         return [short_from_long_id(long_id) for long_id in list(self.keys())]
 
     def get_num_blocks(self) -> int:
+        """Get the number of blocks in this BlocksList."""
         return len(self)

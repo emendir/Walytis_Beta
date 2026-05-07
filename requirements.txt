@@ -1,4 +1,5 @@
 termcolor
+docstring_inheritance
 tqdm
 eciespy
 ipfs_tk>=0.1.13
