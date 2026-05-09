@@ -86,7 +86,9 @@ def get_rebuild_docker(default: bool) -> bool:
 
 
 if True:  # IMPORT ORDER MATTERS, stop linters from reordering
-    set_env_var("WALY_LOG_DIR", "/opt/log", override=False)
+    if os.path.exists("/opt/log"):
+        set_env_var("WALY_LOG_DIR", "/opt/log", override=False)
+        set_env_var("Brenthy_LOG_DIR", "/opt/log/Brenthy", override=False)
 
     if env_vars.bool("CONFTEST_LOAD_WALYTIS", default=True):
         print("Loading Walytis...")

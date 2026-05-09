@@ -114,7 +114,8 @@ def get_docker_latest_block_content(
                 "import walytis_beta_api",
                 f"bc = walytis_beta_api.Blockchain("
                 f"'{shared_data.blockchain.blockchain_id}')",
-                "print(bc.get_block(-1).content.decode())",
+                "block=bc.get_block(-1)",
+                "print((block.content.decode() if 'genesis' not in block.topics else 'No new block!'))",
                 "bc.terminate()",
             ]
         ),

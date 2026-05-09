@@ -94,6 +94,7 @@ WALYTIS_BETA_TOOLS_LOG_NAME = os.environ.get(
     "WALYTIS_BETA_TOOLS_LOG_NAME", "Walytis_Beta"
 )
 LOG_DIR = get_app_log_dir(WALYTIS_BETA_TOOLS_LOG_NAME, "Waly")
+print("LOGGING", LOG_DIR)
 if LOG_DIR is None:
     logger.info("Logging to files is disabled.")
 else:

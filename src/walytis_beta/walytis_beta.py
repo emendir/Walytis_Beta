@@ -1,11 +1,11 @@
 """Core Walytis blockchain functionality."""
 
+from . import networking
 import copy
 import json
 import logging
 import os
 import shutil
-import threading
 import traceback
 from datetime import datetime, timedelta, timezone
 from random import randint, seed
@@ -40,6 +40,7 @@ from .block_networking import (
 from .block_records import BlockRecords
 from .exceptions import BlockchainNotInitialised, BlockchainTerminatedError
 from .networking import Networking, ipfs
+from .scheduler import get_scheduler, terminate_scheduler
 from .walytis_beta_appdata import (
     BlockchainAppdata,
     create_temp_dir,
@@ -137,25 +138,15 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
             )
 
             self.listen_for_blocks()
-        self._blocks_finder_thread = threading.Thread(
-            target=self.blocks_finder_thread,
-            args=(),
-            name=f"{self.name}-BlocksFinderThread",
+        get_scheduler().add_recurring_task(
+            self._blocks_finder_tick,
+            (),
+            interval_sec=self.blocks_finder_thread_cycle_duration_s,
         )
-        self._blocks_finder_thread.start()
 
         self.conv_lis = ipfs.listen_for_conversations(
             f"{self.blockchain_id}: JoinRequest", self.on_join_request_received
         )
-
-        # run the loop that asks othe rnodes for their latest blocks
-        # when the block publishing pubsub channel gets too quiet
-        self.block_requester_thread = threading.Thread(
-            target=self.leaf_blocks_broadcaster,
-            args=(),
-            name=f"{self.name}-BlockRequesterThread",
-        )
-        self.block_requester_thread.start()
 
     def __birth(self) -> None:
         """Perform the blockchain creation procedure."""
@@ -497,7 +488,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
             return None
         block = None
         try:
-            logger.debug("{self.name[:10]}: Reading block...")
+            logger.debug(f"{self.name[:10]}: Reading block...")
             block = self.read_block(block_data, ipfs_cid, live=live)
         except Exception as error:  # if file data seems corrupt
             logger.error(error)
@@ -793,6 +784,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
 
     def check_on_unconfirmed_blocks(self) -> None:
         """Check if unconfirmed blocks can be validated now."""
+        # logger.info("SCH: Checking on unconfirmed blocks...")
         self.check_alive()  # ensure this Blockchain object isn't shutting down
 
         num_confirmed = 0
@@ -822,19 +814,19 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
 
     def look_for_blocks_to_find(self) -> None:
         """Try to get blocks we have heard about but don't have."""
+        # logger.info("SCH: Looking for blocks-to-find...")
         self.check_alive()  # ensure this Blockchain object isn't shutting down
 
         for blocks_id in self.blocks_to_find:
             self.download_and_process_block(blocks_id)
 
-    def blocks_finder_thread(self) -> None:
+    def _blocks_finder_tick(self) -> bool:
         """Try to get blocks we have heard about but don't have."""
-        self.check_alive()  # ensure this Blockchain object isn't shutting down
-
-        while not self._terminate:
-            self.look_for_blocks_to_find()
-            self.check_on_unconfirmed_blocks()
-            self.wait_seconds(self.blocks_finder_thread_cycle_duration_s)
+        if self._terminate:
+            return True
+        self.look_for_blocks_to_find()
+        self.check_on_unconfirmed_blocks()
+        return False
 
     def create_invitation(
         self, one_time: bool = True, shared: bool = False
@@ -1292,8 +1284,6 @@ def delete_blockchain(blockchain_id: str) -> bool:
                 "blockchain not in blockchains list"
             )
         blockchain.terminate()
-        blockchain._blocks_finder_thread.join()
-        blockchain.block_requester_thread.join()
         blockchain.index_lock.acquire()
         if os.path.exists(blockchain.appdata_dir):
             shutil.rmtree(blockchain.appdata_dir)
@@ -1333,6 +1323,12 @@ require_blockchain_paths = {"KnownBlocksIndex", "ReceivedBlocks"}
 
 def run_blockchains() -> None:
     """Start running our blockchains."""
+    get_scheduler().add_recurring_task(
+        networking.renew_ipfs_pin_cache,
+        args=(),
+        interval_sec=networking.IPFS_PIN_RENEWAL_PERIOD_SEC,
+    )
+
     if not get_walytis_appdata_dir():
         error_message = (
             "Walytis appdata directory not set!\n"
@@ -1388,6 +1384,8 @@ def terminate() -> None:
         thread.join()
     blockchains = []
     logger.debug("Terminated all blockchains!")
+    terminate_scheduler()
+    logger.debug("Terminated scheduler!")
     shutdown_publish_executor()
     logger.debug("Terminated block-publish executor!")
     ipfs.terminate()

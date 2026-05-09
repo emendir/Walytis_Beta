@@ -6,12 +6,13 @@ import time
 from abc import ABC, abstractmethod
 from datetime import datetime, timedelta, timezone
 from random import randint
-from threading import Lock, Thread
+from threading import Lock
 
 from ipfs_tk_generics.client import IpfsClient
 from ipfs_tk_peer_monitor import PeerMonitor
 
 from .exceptions import BlockchainTerminatedError
+from .scheduler import get_scheduler
 
 if True:
     # pylint: disable=import-error
@@ -71,17 +72,11 @@ class Networking(ABC):
             seconds=PUBSUB_PEERS_CHECK_INTERVALL_S + 1
         )
         self.ipfs_peer_id = ipfs.peer_id
-        self.pin_checker_thr = Thread(
-            target=self.renew_ipfs_pin_cache,
-            name=f"{self.name}-Walytis-Pin-Checker",
+        get_scheduler().add_task(
+            self.leaf_blocks_broadcaster,
+            (STARTUP_BLOCKLISTENER_PATIENCE,),
+            delay_sec=STARTUP_BLOCKLISTENER_PATIENCE,
         )
-        self.pin_checker_thr.start()
-
-    def renew_ipfs_pin_cache(self) -> None:
-        """Update our cache of pinned IPFS content."""
-        while not self._terminate:
-            ipfs.files.list_pins(cids_only=True)
-            self.wait_seconds(IPFS_PIN_RENEWAL_PERIOD_SEC)
 
     def listen_for_blocks(self) -> None:
         """Start listening for new blocks on this blockchain."""
@@ -200,35 +195,38 @@ class Networking(ABC):
         self.update_shared_leaf_blocks(leaf_blocks, already_locked=True)
         self.__lslb_lock.release()
 
-    def leaf_blocks_broadcaster(
-        self,
-    ) -> None:
-        """Broadcast our leaf blocks whenever the pubsub channel gets quiet."""
-        self.check_alive()  # ensure this Blockchain object isn't shutting down
+    def leaf_blocks_broadcaster(self, waiting_duration: float) -> None:
+        """Broadcast our leaf blocks whenever the pubsub channel gets quiet.
 
-        waiting_duration = STARTUP_BLOCKLISTENER_PATIENCE
-        self.wait_seconds(waiting_duration)
+        Self-reschedules with a fresh jittered delay so that peers do not
+        broadcast in lockstep.
+        """
+        if self._terminate:
+            return
 
-        while not self._terminate:
-            time_since_last_coms = None
-            if self.lastcoms_time:
-                time_since_last_coms = (
-                    datetime.now(timezone.utc) - self.lastcoms_time
-                ).total_seconds()
-            if (
-                not time_since_last_coms
-                or time_since_last_coms >= waiting_duration
-            ):
-                # data = json.dumps({
-                #     "message": "What's the latest block?"
-                # }).encode()
-                # ipfs.pubsub.publish(self.blockchain_id, data)
-                self.check_and_publish_leaf_blocks()
+        logger.debug("SCH: leaf_blocks_broadcaster")
+        time_since_last_coms = None
+        if self.lastcoms_time:
+            time_since_last_coms = (
+                datetime.now(timezone.utc) - self.lastcoms_time
+            ).total_seconds()
+        if (
+            not time_since_last_coms
+            or time_since_last_coms >= waiting_duration
+        ):
+            self.check_and_publish_leaf_blocks()
 
-            waiting_duration = (
-                RUNTIME_BLOCKLISTENER_PATIENCE + self.network_random_duration()
+        next_delay = (
+            RUNTIME_BLOCKLISTENER_PATIENCE + self.network_random_duration()
+        )
+        try:
+            get_scheduler().add_task(
+                self.leaf_blocks_broadcaster,
+                (next_delay,),
+                delay_sec=next_delay,
             )
-            self.wait_seconds(waiting_duration)
+        except RuntimeError:
+            pass
 
     def get_pubsub_peers(self) -> list[str]:
         """Get a list of IPFS peers currently listing on our pubsub channel."""
@@ -327,3 +325,10 @@ class Networking(ABC):
         self.pubsub_listener.terminate(True)
         self.peer_monitor.terminate(True)
         logger.info(f"{self.name[:10]}: Shut down networking.")
+
+
+def renew_ipfs_pin_cache() -> bool:
+    """Update our cache of pinned IPFS content."""
+    logger.debug("SCH: Renewing IPFS pins cache...")
+    ipfs.files.list_pins(cids_only=True)
+    return False

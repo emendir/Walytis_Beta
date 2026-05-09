@@ -19,8 +19,8 @@ from walytis_beta_tools._experimental.ipfs_interface import ipfs
 from walytis_beta_tools.log import LOG_TIMESTAMP_FORMAT
 
 DOCKER_LOG_FILES = [
-    "/opt/Brenthy/Brenthy.log",
-    "/opt/Brenthy/Walytis_Beta.log",
+    "/opt/log/Brenthy.log",
+    "/opt/log/Walytis_Beta.log",
     "/opt/log/Walytis_Beta_Tests/Tests-Walytis.log",
 ]
 
