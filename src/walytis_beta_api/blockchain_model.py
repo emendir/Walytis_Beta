@@ -11,7 +11,8 @@ Brenthy/blockchains/Walytis_Beta/walytis_beta.py
 import os
 import shutil
 from collections.abc import Generator
-from threading import Lock, Thread
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock
 from time import sleep
 from typing import Callable
 
@@ -152,6 +153,7 @@ class Blockchain(GenericBlockchain):
         # declare attribute already to avoid error in destructor
         # if error occurs in constructor
         self._blocks_listener = None
+        self._block_handler_executor: ThreadPoolExecutor | None = None
         self._blocks = BlocksList(BlockLazilyLoaded)
 
         self.blockchain_id = get_blockchain_id(blockchain_id)
@@ -196,6 +198,12 @@ class Blockchain(GenericBlockchain):
 
         self.sequential_block_handling = sequential_block_handling
         self.update_blockids_before_handling = update_blockids_before_handling
+
+        if not sequential_block_handling:
+            self._block_handler_executor = ThreadPoolExecutor(
+                max_workers=4,
+                thread_name_prefix=f"{self.name}-block_received_handler",
+            )
 
         self._blocks_listener = BlocksListener(
             self.blockchain_id, self._on_new_block_received
@@ -463,11 +471,19 @@ class Blockchain(GenericBlockchain):
                     if self.sequential_block_handling:
                         self._run_block_received_handler(block)
                     else:
-                        Thread(
-                            target=self._run_block_received_handler,
-                            args=(block,),
-                            name=f"{self.name}-block_received_handler",
-                        ).start()
+                        assert self._block_handler_executor is not None
+                        try:
+                            self._block_handler_executor.submit(
+                                self._run_block_received_handler, block
+                            )
+                        except RuntimeError as e:
+                            # Executor already shut down (terminate raced with
+                            # an in-flight blocks-listener event) or the
+                            # interpreter is shutting down. Drop the work.
+                            logger.debug(
+                                f"{self.name[:10]}: dropping block handler "
+                                f"submit during shutdown: {e}"
+                            )
                 if not self.update_blockids_before_handling:
                     self._update_blocks_list(block, already_locked=True)
 
@@ -617,6 +633,8 @@ class Blockchain(GenericBlockchain):
         logger.debug("Terminating...")
         if self._blocks_listener:
             self._blocks_listener.terminate()
+        if self._block_handler_executor is not None:
+            self._block_handler_executor.shutdown(wait=False)
         logger.debug("Terminated!")
 
     def __del__(self) -> None:

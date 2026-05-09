@@ -493,6 +493,19 @@ def add_eventhandler(eventhandler: Callable[[dict, list[str]], None]) -> None:
     _publish_event_handlers.append(eventhandler)
 
 
+def remove_eventhandler(
+    eventhandler: Callable[[dict, list[str]], None]
+) -> None:
+    """Remove a previously registered pubsub event handler.
+
+    Idempotent: silently ignores handlers that aren't currently registered.
+    """
+    try:
+        _publish_event_handlers.remove(eventhandler)
+    except ValueError:
+        pass
+
+
 def publish_event(
     blockchain_id: str, message: dict, topics: list[str] | str | None = None
 ) -> None:

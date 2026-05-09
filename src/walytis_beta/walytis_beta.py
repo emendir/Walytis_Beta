@@ -35,6 +35,7 @@ from .block_ancestry import remove_ancestors
 from .block_networking import (
     Block,
     IpfsCidExistsError,
+    shutdown_publish_executor,
 )
 from .block_records import BlockRecords
 from .exceptions import BlockchainNotInitialised, BlockchainTerminatedError
@@ -1387,5 +1388,7 @@ def terminate() -> None:
         thread.join()
     blockchains = []
     logger.debug("Terminated all blockchains!")
+    shutdown_publish_executor()
+    logger.debug("Terminated block-publish executor!")
     ipfs.terminate()
     logger.debug("Terminated IPFS!")

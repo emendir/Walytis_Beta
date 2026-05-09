@@ -12,8 +12,8 @@ from __future__ import annotations
 
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
-from threading import Thread
 from typing import Callable, Type, TypeVar
 
 from brenthy_tools_beta.utils import (
@@ -80,14 +80,24 @@ class _DirectBlocksListener(BaseBlocksListener):
             self._topics = set(topics)
         else:
             self._topics = set()
+        self._event_executor = ThreadPoolExecutor(
+            max_workers=4,
+            thread_name_prefix=(
+                f"{self._blockchain_name}-_DirectBlocksListener.eventhandler"
+            ),
+        )
         walytis_beta_api_terminal.add_eventhandler(self._waly_event_received)
 
     def _waly_event_received(self, data: dict, topics: list[str]) -> None:
-        Thread(
-            target=self._on_event_received,
-            args=(data, topics),
-            name=f"{self._blockchain_name}-_DirectBlocksListener.eventhandler",
-        ).start()
+        try:
+            self._event_executor.submit(self._on_event_received, data, topics)
+        except RuntimeError as e:
+            # Either terminate() already shut the executor down or the
+            # interpreter is shutting down. Drop the event.
+            logger.debug(
+                f"{self._blockchain_name}: dropping listener event during "
+                f"shutdown: {e}"
+            )
 
     @property
     def blockchain_id(self) -> str:
@@ -108,7 +118,13 @@ class _DirectBlocksListener(BaseBlocksListener):
 
     def terminate(self) -> None:
         """Clean up all resources used by this object."""
-        pass
+        # Unregister first so no further events get dispatched at us; then
+        # shut the executor down. Doing it in this order prevents new
+        # submissions from racing with shutdown.
+        walytis_beta_api_terminal.remove_eventhandler(
+            self._waly_event_received
+        )
+        self._event_executor.shutdown(wait=False)
 
 
 TBlocksListener = TypeVar("TBlocksListener", bound=BaseBlocksListener)

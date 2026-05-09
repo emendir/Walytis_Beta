@@ -7,6 +7,7 @@ from emtest import (
     assert_is_loaded_from_source,
 )
 from testing_paths import EMBEDDED_DIR, SRC_DIR
+from testing_configs import PEERS_LISTING_DUR
 
 
 def load_walytis() -> None:
@@ -38,3 +39,9 @@ def load_walytis() -> None:
     walytis_appdata_path = os.path.abspath(".blockchains")
     walytis_beta_embedded.set_appdata_dir(walytis_appdata_path)
     print(f"Walytis Appdata: {walytis_appdata_path}")
+
+    import walytis_beta
+
+    walytis_beta.networking.PUBSUB_PEERS_CHECK_INTERVALL_S = (
+        PEERS_LISTING_DUR  # for tests
+    )

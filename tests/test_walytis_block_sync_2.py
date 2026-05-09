@@ -134,6 +134,7 @@ def test_block_sync() -> None:
     if not shared_data.appdata_cid:
         pytest.skip("`appdata_cid` not set.")
 
+    print("RUNNING 1-1")
     shared_data.brenthy_docker_1.run_python_code(
         DOCKER_1_PART_1.replace(
             "APPDATA_CID", shared_data.appdata_cid
