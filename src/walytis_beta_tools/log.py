@@ -2,6 +2,7 @@
 
 import logging
 import os
+import sys
 from datetime import datetime
 from logging.handlers import RotatingFileHandler
 
@@ -22,14 +23,16 @@ class MillisecondFormatter(logging.Formatter):
         self, record: logging.LogRecord, datefmt: str | None = None
     ) -> str:
         """Format the timestamp of the given log record."""
+        if sys.meta_path is None:
+            return "shutdown"
+
         if not datefmt:
             datefmt = LOG_TIMESTAMP_FORMAT
-        dt = datetime.fromtimestamp(record.created)
 
+        dt = datetime.fromtimestamp(record.created)
         result = dt.strftime(datefmt)
 
-        # convert microseconds to milliseconds
-        if datefmt[-2:] == "%f":
+        if datefmt.endswith("%f"):
             result = result[:-3]
 
         return result

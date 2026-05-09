@@ -30,7 +30,7 @@ import testing_utils
 
 NUMBER_OF_JOIN_ATTEMPTS = 10
 DOCKER_CONTAINER_NAME = "brenthy_tests_walytis"
-REBUILD_DOCKER = False
+REBUILD_DOCKER = True
 # enable/disable breakpoints when checking intermediate test results
 
 # if you do not have any other important brenthy docker containers,

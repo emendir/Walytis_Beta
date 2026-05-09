@@ -193,10 +193,6 @@ def test_delete_blockchain() -> None:
     testing_utils.test_delete_blockchain()
 
 
-def test_threads_cleanup() -> None:
-    """Test that no threads are left running."""
-
-
 def test_cleanup(
     test_module_name: str,
     test_module_start_time: datetime,

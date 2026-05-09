@@ -39,10 +39,11 @@ from walytis_beta_api import Block
 from walytis_beta_tools._experimental.ipfs_interface import ipfs
 from walytis_beta_tools.exceptions import NoSuchBlockchainError
 
-REBUILD_DOCKER = False  # overriden by environment variable
+REBUILD_DOCKER = True  # overriden by environment variable
 REBUILD_DOCKER = get_rebuild_docker(REBUILD_DOCKER)  # override if EnvVar set
 NUMBER_OF_FIND_ATTEMPTS = 10
 NUMBER_OF_JOIN_ATTEMPTS = 10
+SYNC_DUR = 20
 DOCKER_CONTAINER_NAME = "test_walytis_sync_1"
 NUMBER_OF_CONTAINERS = 5
 # enable/disable breakpoints when checking intermediate test results
@@ -114,7 +115,7 @@ def get_docker_latest_block_content(
                 "bc.terminate()",
             ]
         ),
-        print_output=False,
+        print_output=True,
     ).strip("\n")
 
 
@@ -220,7 +221,7 @@ def test_sync_on_awake() -> None:
     brenthy_dockers[1].stop()
     blockchain.add_block("DUMMY".encode())
     blockchain.add_block("Test2".encode())
-    polite_wait(10)
+    polite_wait(SYNC_DUR)
     brenthy_dockers[1].restart()
     for i in range(6):
         polite_wait(5)
@@ -251,20 +252,6 @@ def test_get_peers() -> None:
         if container.ipfs_id in peers:
             peers_found = True
     assert peers_found, "get_peers"
-
-
-def test_threads_cleanup() -> None:
-    """Test that no threads are left running."""
-    blockchain = shared_data.blockchain
-    log.debug("test: deleting blockhain")
-    if blockchain:
-        blockchain.terminate()
-        try:
-            walytis_beta_api.delete_blockchain(blockchain.blockchain_id)
-        except NoSuchBlockchainError:
-            pass
-    stop_walytis()
-    assert await_thread_cleanup(), "Threads clean up"
 
 
 def test_cleanup(

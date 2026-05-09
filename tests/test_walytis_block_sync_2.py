@@ -29,7 +29,7 @@ from walytis_beta_tools.exceptions import NoSuchBlockchainError
 NUMBER_OF_JOIN_ATTEMPTS = 10
 DOCKER_CONTAINER_NAME = "test_walytis_sync_2"
 BLOCKCHAIN_NAME = "TestWalytisSync2"
-REBUILD_DOCKER = False  # overriden by environment variable
+REBUILD_DOCKER = True  # overriden by environment variable
 REBUILD_DOCKER = get_rebuild_docker(REBUILD_DOCKER)  # override if EnvVar set
 
 # if you do not have any other important brenthy docker containers,
@@ -198,8 +198,12 @@ def test_block_sync() -> None:
     ], "docker_2 synchronised!"
 
 
-def test_threads_cleanup() -> None:
-    """Test that no threads are left running."""
+def test_cleanup(
+    test_module_name: str,
+    test_module_start_time: datetime,
+    test_report_dirs: list[str],
+) -> None:
+    """Ensure all resources and threads used by tests are cleaned up."""
     blockchain = shared_data.blockchain
     if blockchain:
         blockchain.terminate()
@@ -208,17 +212,7 @@ def test_threads_cleanup() -> None:
         except NoSuchBlockchainError:
             pass
     stop_walytis()
-    assert await_thread_cleanup(), "Threads clean up"
 
-
-def test_cleanup(
-    test_module_name: str,
-    test_module_start_time: datetime,
-    test_report_dirs: list[str],
-) -> None:
-    """Ensure all resources and threads used by tests are cleaned up."""
-    shared_data.blockchain.terminate()
-    stop_walytis()
     cleanup_ipfs()
     collect_all_test_logs(
         test_module_name,

@@ -24,7 +24,7 @@ if True:
 # walytis_beta_api.log.PRINT_DEBUG = True
 NUMBER_OF_JOIN_ATTEMPTS = 10
 DOCKER_CONTAINER_NAME = "test_walytis_clocks"
-REBUILD_DOCKER = False  # overriden by environment variable
+REBUILD_DOCKER = True  # overriden by environment variable
 REBUILD_DOCKER = get_rebuild_docker(REBUILD_DOCKER)  # override if EnvVar set
 
 # if you do not have any other important brenthy docker containers,
