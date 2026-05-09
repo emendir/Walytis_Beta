@@ -90,7 +90,9 @@ class _DirectBlocksListener(BaseBlocksListener):
 
     def _waly_event_received(self, data: dict, topics: list[str]) -> None:
         try:
-            self._event_executor.submit(self._on_event_received, data, topics)
+            self._event_executor.submit(
+                self._on_event_received, data, set(topics)
+            )
         except RuntimeError as e:
             # Either terminate() already shut the executor down or the
             # interpreter is shutting down. Drop the event.

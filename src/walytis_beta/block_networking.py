@@ -4,8 +4,8 @@
 # from random import randint
 import json
 import os
-from concurrent.futures import ThreadPoolExecutor
 from tempfile import NamedTemporaryFile
+from typing import Callable
 
 from brenthy_tools_beta.utils import (  # pylint: disable=unused-import
     bytes_to_string,
@@ -15,32 +15,20 @@ from walytis_beta_tools import block_model
 from walytis_beta_tools.log import logger_networking as logger
 
 from .networking import ipfs
+from .scheduler import get_scheduler
 
 PREFERRED_HASH_ALGORITHM = "sha512"
 
-# Shared executor for fire-and-forget block publish/pin/announce work.
-# IPFS calls are I/O-bound, so a small bounded pool is sufficient and avoids
-# spawning a fresh thread per published block.
-_publish_executor = ThreadPoolExecutor(
-    max_workers=8, thread_name_prefix="WalytisBlockPublisher"
-)
 
+def _submit_publish(fn: Callable, *args) -> None:  # noqa: ANN002
+    """Submit fire-and-forget block publish/pin/announce work to the scheduler.
 
-def shutdown_publish_executor() -> None:
-    """Shut down the shared block-publish executor and join its workers."""
-    _publish_executor.shutdown(wait=True)
-
-
-def _submit_publish(fn, *args, **kwargs) -> None:
-    """Submit fire-and-forget work to the publish executor.
-
-    Tolerates RuntimeError from submitting after the executor has been
-    shut down or after the interpreter has begun shutting down — both
-    raise from ``ThreadPoolExecutor.submit`` and would otherwise crash a
-    background thread on a path where the work is no longer meaningful.
+    Tolerates RuntimeError from submitting after the scheduler has been
+    terminated or after the interpreter has begun shutting down — the work
+    is no longer meaningful on those paths.
     """
     try:
-        _publish_executor.submit(fn, *args, **kwargs)
+        get_scheduler().add_task(fn, args)
     except RuntimeError as e:
         logger.debug(f"Skipping publish submit during shutdown: {e}")
 
@@ -81,6 +69,7 @@ class Block(block_model.Block):
 
         # publish blockfile on IPFS
         _cid = ipfs.files.publish(tempf.name)
+        os.remove(tempf.name)
 
         self._ipfs_cid = cid
         logger.debug("Block: generating ID...")
@@ -88,7 +77,6 @@ class Block(block_model.Block):
 
         def _publish(long_id: str) -> None:
             logger.debug("Publishing...")
-            os.remove(tempf.name)
             ipfs.files.pin(cid)
             if not skip_pubsub:
                 # Publish a PubSub message about the new block.
@@ -105,7 +93,7 @@ class Block(block_model.Block):
                 ipfs.pubsub.publish(blockchain_id, data)
             logger.debug("Published!")
 
-        _submit_publish(_publish, self.long_id, tempf)
+        _submit_publish(_publish, self.long_id)
 
 
 class IpfsCidExistsError(Exception):

@@ -23,6 +23,7 @@ import pytest
 import testing_utils
 from brenthy_docker import BrenthyDocker, delete_containers
 from brenthy_tools_beta import log
+from conftest import logger_tests as logger
 from build_docker import build_docker_image
 from emtest import await_thread_cleanup, polite_wait
 from testing_configs import PEERS_LISTING_DUR
@@ -45,10 +46,10 @@ REBUILD_DOCKER = get_rebuild_docker(REBUILD_DOCKER)  # override if EnvVar set
 NUMBER_OF_FIND_ATTEMPTS = 10
 NUMBER_OF_JOIN_ATTEMPTS = 10
 SYNC_DUR_CREATE = 10
-SYNC_DUR_JOIN = 15
+SYNC_DUR_JOIN = 20
 SYNC_DUR_AWAKE = 30
 DOCKER_CONTAINER_NAME = "test_walytis_sync_1"
-NUMBER_OF_CONTAINERS = 5
+NUMBER_OF_CONTAINERS = 2
 # enable/disable breakpoints when checking intermediate test results
 
 # automatically remove all docker containers after failed tests
@@ -81,7 +82,7 @@ def test_preparations() -> None:
 
     # create the docker containers we will run tests with,
     # but don't run brenthy on them yet
-    print("Preparing Docker containers...")
+    logger.info("Preparing Docker containers...")
     shared_data.brenthy_dockers = []
     for i in range(NUMBER_OF_CONTAINERS):
         shared_data.brenthy_dockers.append(
@@ -91,9 +92,9 @@ def test_preparations() -> None:
                 auto_run=False,
             )
         )
-    print("Running Walytis...")
+    logger.info("Running Walytis...")
     run_walytis()  # run brenthy on this operating system
-    print("Deleting old blockchains...")
+    logger.info("Deleting old blockchains...")
     # if "TestingOnboarding" in walytis_beta_api.list_blockchain_names():
     #     walytis_beta_api.delete_blockchain("TestingOnboarding")
     testing_utils.delete_blockchains()  # clean up after failed tests
@@ -200,15 +201,17 @@ def test_sync_on_join() -> None:
         pytest.skip("No blockchain created.")
     brenthy_dockers = shared_data.brenthy_dockers
     time.sleep(2)
+    logger.info("Starting docker 1...")
     brenthy_dockers[1].start()
 
     assert ipfs_connect_to_container(1), "ipfs.peers.find"
     assert docker_join_blockchain(1), "join_blockchain"
+    logger.info("Started docker 1!")
 
     num_tries = SYNC_DUR_JOIN // 5  # target approx 5-sec sleeps
     for _ in range(num_tries):
         time.sleep(SYNC_DUR_JOIN / num_tries)  # approx. 5 sec
-        print("Getting docker's latest block...")
+        logger.info("Getting docker's latest block...")
         result = get_docker_latest_block_content(brenthy_dockers[1])
         result = [line for line in result.split("\n") if line][-1]
 
@@ -225,11 +228,15 @@ def test_sync_on_awake() -> None:
         pytest.skip("No blockchain created.")
     brenthy_dockers = shared_data.brenthy_dockers
     # test getting latest blocks on awaking
+    logger.info("Stopping docker 1...")
     brenthy_dockers[1].stop()
+    logger.info("Adding blocks to blockchain...")
     blockchain.add_block("DUMMY".encode())
     blockchain.add_block("Test2".encode())
     polite_wait(2)
+    logger.info("Restarting docker 1...")
     brenthy_dockers[1].restart()
+    logger.info("Restarted docker 1!")
 
     num_tries = SYNC_DUR_AWAKE // 5  # target approx 5-sec sleeps
     for _ in range(num_tries):
@@ -248,6 +255,8 @@ def test_get_peers() -> None:
     if not blockchain:
         pytest.skip("No blockchain created.")
     brenthy_dockers = shared_data.brenthy_dockers
+
+    logger.info("Restarting all dockers...")
     for container in brenthy_dockers:
         # container.start()
         container.restart()

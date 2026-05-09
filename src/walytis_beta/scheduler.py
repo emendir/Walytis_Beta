@@ -1,17 +1,18 @@
+"""Custom scheduler for efficiently and effectively managing parallelism."""
+
 from __future__ import annotations
-import threading
-import sys
-import os
 
 import heapq
+import os
+import sys
 import threading
 import time
-from concurrent.futures import Future, ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from itertools import count
 from typing import Any, Callable, List, Optional, Tuple
-from walytis_beta_tools.log import logger
 
+from walytis_beta_tools.log import logger
 
 TaskCallable = Callable[..., Any]
 RecurringTaskCallable = Callable[..., bool]
@@ -19,9 +20,7 @@ RecurringTaskCallable = Callable[..., bool]
 
 @dataclass(order=True)
 class _ScheduledTask:
-    """
-    Internal representation of a scheduled task.
-    """
+    """Internal representation of a scheduled task."""
 
     run_at: float
     priority: int
@@ -32,8 +31,7 @@ class _ScheduledTask:
 
 
 class Scheduler:
-    """
-    A thread-based task scheduler.
+    """A thread-based task scheduler.
 
     Tasks can be scheduled for delayed execution or recurring execution.
     Scheduled tasks are executed on worker threads managed by a
@@ -45,8 +43,7 @@ class Scheduler:
     """
 
     def __init__(self, max_threads: int) -> None:
-        """
-        Initialize the scheduler.
+        """Initialize the scheduler.
 
         Args:
             max_threads:
@@ -79,8 +76,7 @@ class Scheduler:
         args: Tuple[Any, ...],
         delay_sec: float = 0,
     ) -> None:
-        """
-        Schedule a one-time task for execution.
+        """Schedule a one-time task for execution.
 
         Args:
             task:
@@ -125,8 +121,7 @@ class Scheduler:
         args: Tuple[Any, ...],
         interval_sec: float = 0,
     ) -> None:
-        """
-        Schedule a recurring task.
+        """Schedule a recurring task.
 
         The task will be executed repeatedly. After each execution,
         if the callable returns `True`, the recurring task stops.
@@ -176,8 +171,7 @@ class Scheduler:
             self._condition.notify()
 
     def terminate(self) -> None:
-        """
-        Terminate the scheduler.
+        """Terminate the scheduler.
 
         This method:
             - Stops accepting new tasks.
@@ -197,9 +191,7 @@ class Scheduler:
         self._executor.shutdown(wait=True)
 
     def _scheduler_loop(self) -> None:
-        """
-        Main scheduler loop running in a background thread.
-        """
+        """Run the main scheduler loop running in a background thread."""
         logger.info("Starting scheduler......")
         while True:
             with self._condition:
@@ -229,7 +221,11 @@ class Scheduler:
             except Exception:
                 logger.exception("Failed to submit task to executor")
                 logger.error(
-                    "submit failed: pid=%s main_alive=%s active=%s sys_meta=%s",
+                    "submit failed: "
+                    "pid=%s "
+                    "main_alive=%s "
+                    "active=%s "
+                    "sys_meta=%s",
                     os.getpid(),
                     threading.main_thread().is_alive(),
                     [t.name for t in threading.enumerate()],
@@ -242,8 +238,7 @@ class Scheduler:
             )
 
     def _execute_task(self, scheduled_task: _ScheduledTask) -> None:
-        """
-        Execute a scheduled task and reschedule recurring tasks if needed.
+        """Execute a scheduled task and reschedule recurring tasks if needed.
 
         Args:
             scheduled_task:

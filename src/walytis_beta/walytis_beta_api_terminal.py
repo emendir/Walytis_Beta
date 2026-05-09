@@ -494,7 +494,7 @@ def add_eventhandler(eventhandler: Callable[[dict, list[str]], None]) -> None:
 
 
 def remove_eventhandler(
-    eventhandler: Callable[[dict, list[str]], None]
+    eventhandler: Callable[[dict, list[str]], None],
 ) -> None:
     """Remove a previously registered pubsub event handler.
 

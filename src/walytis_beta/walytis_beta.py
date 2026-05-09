@@ -1,6 +1,5 @@
 """Core Walytis blockchain functionality."""
 
-from . import networking
 import copy
 import json
 import logging
@@ -30,12 +29,11 @@ from walytis_beta_tools.exceptions import NotSupposedToHappenError
 from walytis_beta_tools.log import logger, logger_join
 from walytis_beta_tools.versions import WALYTIS_BETA_CORE_VERSION
 
-from . import walytis_beta_api_terminal
+from . import networking, walytis_beta_api_terminal
 from .block_ancestry import remove_ancestors
 from .block_networking import (
     Block,
     IpfsCidExistsError,
-    shutdown_publish_executor,
 )
 from .block_records import BlockRecords
 from .exceptions import BlockchainNotInitialised, BlockchainTerminatedError
@@ -1386,7 +1384,5 @@ def terminate() -> None:
     logger.debug("Terminated all blockchains!")
     terminate_scheduler()
     logger.debug("Terminated scheduler!")
-    shutdown_publish_executor()
-    logger.debug("Terminated block-publish executor!")
     ipfs.terminate()
     logger.debug("Terminated IPFS!")

@@ -82,6 +82,7 @@ def test_module_start_time(
 
 
 def get_rebuild_docker(default: bool) -> bool:
+    """Check wether or not we should rebuild the dodcker image."""
     return env_vars.bool("TESTS_REBUILD_DOCKER", default=default)
 
 

@@ -1,5 +1,4 @@
 from __future__ import annotations
-from .utils import AbstractClassMeta
 
 from collections.abc import Generator
 from datetime import datetime
@@ -16,6 +15,7 @@ from ..exceptions import (
     BlockIntegrityError,
     BlockNotFoundError,
 )
+from .utils import AbstractClassMeta
 
 
 class BlockLazilyLoaded(Block):

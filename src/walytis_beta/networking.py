@@ -11,7 +11,6 @@ from threading import Lock
 from ipfs_tk_generics.client import IpfsClient
 from ipfs_tk_peer_monitor import PeerMonitor
 
-from .exceptions import BlockchainTerminatedError
 from .scheduler import get_scheduler
 
 if True:
@@ -204,18 +203,21 @@ class Networking(ABC):
         if self._terminate:
             return
 
-        logger.debug("SCH: leaf_blocks_broadcaster")
+        # logger.debug("SCH: leaf_blocks_broadcaster")
         time_since_last_coms = None
         if self.lastcoms_time:
             time_since_last_coms = (
                 datetime.now(timezone.utc) - self.lastcoms_time
             ).total_seconds()
+
+        # if the channel has been silent for too long (incl. jitter)
         if (
             not time_since_last_coms
             or time_since_last_coms >= waiting_duration
         ):
             self.check_and_publish_leaf_blocks()
 
+        # generate wait tim ebefore reexcuting, with jitter
         next_delay = (
             RUNTIME_BLOCKLISTENER_PATIENCE + self.network_random_duration()
         )
