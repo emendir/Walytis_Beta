@@ -20,19 +20,6 @@ from .scheduler import get_scheduler
 PREFERRED_HASH_ALGORITHM = "sha512"
 
 
-def _submit_publish(fn: Callable, *args) -> None:  # noqa: ANN002
-    """Submit fire-and-forget block publish/pin/announce work to the scheduler.
-
-    Tolerates RuntimeError from submitting after the scheduler has been
-    terminated or after the interpreter has begun shutting down — the work
-    is no longer meaningful on those paths.
-    """
-    try:
-        get_scheduler().add_task(fn, args)
-    except RuntimeError as e:
-        logger.debug(f"Skipping publish submit during shutdown: {e}")
-
-
 class Block(block_model.Block):
     """The Walytis_Beta block.
 
@@ -75,7 +62,7 @@ class Block(block_model.Block):
         logger.debug("Block: generating ID...")
         self.generate_id()
 
-        def _publish(long_id: str) -> None:
+        def _publish(long_id: bytearray) -> None:
             logger.debug("Publishing...")
             ipfs.files.pin(cid)
             if not skip_pubsub:
@@ -93,7 +80,14 @@ class Block(block_model.Block):
                 ipfs.pubsub.publish(blockchain_id, data)
             logger.debug("Published!")
 
-        _submit_publish(_publish, self.long_id)
+        name = (
+            blockchain_id if len(blockchain_id) <= 10 else blockchain_id[:10]
+        )
+        get_scheduler().add_task(
+            f"{name} - Block-Publish",
+            _publish,
+            (self.long_id,),
+        )
 
 
 class IpfsCidExistsError(Exception):

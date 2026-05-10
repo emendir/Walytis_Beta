@@ -1,6 +1,7 @@
 """Custom scheduler for efficiently and effectively managing parallelism."""
 
 from __future__ import annotations
+import traceback
 
 import heapq
 import os
@@ -22,6 +23,7 @@ RecurringTaskCallable = Callable[..., bool]
 class _ScheduledTask:
     """Internal representation of a scheduled task."""
 
+    name: str = field(compare=False)
     run_at: float
     priority: int
     task: Callable[..., Any] = field(compare=False)
@@ -72,6 +74,7 @@ class Scheduler:
 
     def add_task(
         self,
+        name: str,
         task: TaskCallable,
         args: Tuple[Any, ...],
         delay_sec: float = 0,
@@ -97,11 +100,12 @@ class Scheduler:
         """
         if delay_sec < 0:
             raise ValueError("delay_sec cannot be negative")
-        # logger.info(f"Adding task {task}")
+        # logger.debug(f"{self._executor._work_queue.qsize()} Adding task {name}")
         if not self._scheduler_thread.is_alive():
             logger.error("SCHEDULER IS DEAD!!!")
 
         scheduled_task = _ScheduledTask(
+            name=name,
             run_at=time.monotonic() + delay_sec,
             priority=next(self._counter),
             task=task,
@@ -117,6 +121,7 @@ class Scheduler:
 
     def add_recurring_task(
         self,
+        name: str,
         task: RecurringTaskCallable,
         args: Tuple[Any, ...],
         interval_sec: float = 0,
@@ -151,10 +156,14 @@ class Scheduler:
         """
         if interval_sec < 0:
             raise ValueError("interval_sec cannot be negative")
-        # logger.info(f"Adding recurring task {task}")
+        # logger.debug(
+        #     f"{self._executor._work_queue.qsize()} Adding recurring task "
+        #     f"{name}"
+        # )
         if not self._scheduler_thread.is_alive():
             logger.error("SCHEDULER IS DEAD!!!")
         scheduled_task = _ScheduledTask(
+            name=name,
             run_at=time.monotonic() + interval_sec,
             priority=next(self._counter),
             task=task,
@@ -192,7 +201,7 @@ class Scheduler:
 
     def _scheduler_loop(self) -> None:
         """Run the main scheduler loop running in a background thread."""
-        logger.info("Starting scheduler......")
+        logger.info("Starting scheduler...")
         while True:
             with self._condition:
                 while True:
@@ -244,31 +253,51 @@ class Scheduler:
             scheduled_task:
                 The task to execute.
         """
-        # logger.info(f"Executing task {scheduled_task.task}")
+        # logger.debug(
+        #     f"{self._executor._work_queue.qsize()} Executing task "
+        #     f"{scheduled_task.name}"
+        # )
         try:
             result = scheduled_task.task(*scheduled_task.args)
-        except Exception:
+        except Exception as e:
             # Prevent worker thread crashes due to unhandled exceptions.
-            logger.error(f"Scheduled task {scheduled_task}r failed")
+            logger.error(
+                f"\nScheduled task {scheduled_task.name} failed:"
+                f"{e}"
+                f"{traceback.format_exc()}"
+                f"Scheduled task {scheduled_task.name} failed.\n"
+            )
             return
 
-        if scheduled_task.recurring and result is not True:
-            rescheduled_task = _ScheduledTask(
-                run_at=time.monotonic() + scheduled_task.interval_sec,
-                priority=next(self._counter),
-                task=scheduled_task.task,
-                args=scheduled_task.args,
-                recurring=True,
-                interval_sec=scheduled_task.interval_sec,
-            )
+        if scheduled_task.recurring:
+            if result is not True:
+                logger.debug(
+                    f"Scheduler {
+                        self._executor._work_queue.qsize()
+                    } : rescheduling task {scheduled_task.name} for "
+                    f"{scheduled_task.interval_sec}..."
+                )
+                rescheduled_task = _ScheduledTask(
+                    name=scheduled_task.name,
+                    run_at=time.monotonic() + scheduled_task.interval_sec,
+                    priority=next(self._counter),
+                    task=scheduled_task.task,
+                    args=scheduled_task.args,
+                    recurring=True,
+                    interval_sec=scheduled_task.interval_sec,
+                )
 
-            with self._condition:
-                if not self._shutdown:
-                    heapq.heappush(self._tasks, rescheduled_task)
-                    self._condition.notify()
+                with self._condition:
+                    if not self._shutdown:
+                        heapq.heappush(self._tasks, rescheduled_task)
+                        self._condition.notify()
+            else:
+                logger.debug(
+                    "Scheduler {self._executor._work_queue.qsize()}: ending recurrance {task.name}"
+                )
 
 
-_GLOBAL_SCHEDULER_MAX_THREADS = 20
+_GLOBAL_SCHEDULER_MAX_THREADS = 50
 _global_scheduler: Optional[Scheduler] = None
 _global_scheduler_lock = threading.Lock()
 

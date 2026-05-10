@@ -86,7 +86,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         otherwise it creates a new Blockchain.
         """
         self.name = name
-        # list of parent short_ids
+        # list of endblock long_ids
         self.current_endblocks: list[bytearray] = []
         self.unconfirmed_blocks: list[Block] = []
         self.blocks_to_find: list[bytearray] = []  # list(short_id)
@@ -127,16 +127,18 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
             # create a list of blocks to use as parents for block creation
             self.current_endblocks = self.remove_ancestors(
                 [
-                    short_from_long_id(long_id)
+                    long_id
                     for long_id in self.load_latest_block_ids(
                         N_STARTUP_ENDBLOCKS
                     )
                     if long_id != self.get_genesis_block()
-                ]
+                ],
+                short_ids=False,
             )
 
             self.listen_for_blocks()
         get_scheduler().add_recurring_task(
+            f"{self.name} - BlocksFinder",
             self._blocks_finder_tick,
             (),
             interval_sec=self.blocks_finder_thread_cycle_duration_s,
@@ -219,19 +221,20 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         )
         Networking.__init__(self)
 
-    def update_endblocks(self, short_id: bytearray) -> None:
-        """Add the given block short ID to our list of endblocks.
+    def update_endblocks(self, long_id: bytearray) -> None:
+        """Add the given block long ID to our list of endblocks.
 
         Ensures the list of current endblocks contains no duplicate blocks or
         ancestors.
         """
         with self.endblocks_lock:
-            if short_id in self.current_endblocks:
+            if long_id in self.current_endblocks:
                 return
 
             # add block to current_endblocks, remove ancestors
             self.current_endblocks = self.remove_ancestors(
-                self.current_endblocks + [short_id]
+                self.current_endblocks + [long_id],
+                short_ids=False,
             )
 
     def create_block(
@@ -276,11 +279,13 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         block_creation_time = datetime.now(timezone.utc)
 
         block_parents = []
-        # Adding parent blocks
+        # Adding parent blocks (current_endblocks are long IDs;
+        # block parents are stored as short IDs)
         with self.endblocks_lock:
             for endblock in self.current_endblocks:
-                if endblock not in block_parents:
-                    block_parents.append(endblock)
+                short_id = short_from_long_id(endblock)
+                if short_id not in block_parents:
+                    block_parents.append(short_id)
 
         if len(block_parents) == 0 and not self._genesis:
             error_message = (
@@ -318,14 +323,16 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
             file_data=bytearray(),
         )
 
-        def finish_and_publish_block() -> None:
+        def finish_and_publish_block(
+            blockchain_id: str, skip_pubsub: bool
+        ) -> None:
             block._creation_time = datetime.now(timezone.utc)
             block.generate_content_hash()
             block.generate_parents_hash()
             block.generate_file_data()
 
             block.publish_and_generate_id(
-                self.blockchain_id, skip_pubsub=self._genesis
+                blockchain_id=blockchain_id, skip_pubsub=skip_pubsub
             )
 
         # Try building and publishing the block.
@@ -334,7 +341,9 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         published = False
         while not published:
             try:
-                finish_and_publish_block()
+                finish_and_publish_block(
+                    self.blockchain_id, skip_pubsub=self._genesis
+                )
                 published = True
             except IpfsCidExistsError:
                 logger.warning(
@@ -350,7 +359,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         else:
             self.check_new_block(block)
 
-        self.update_endblocks(block.short_id)
+        self.update_endblocks(block.long_id)
         logger.info(
             f"{self.name[:10]}:  Finished adding new block to the blockchain."
         )
@@ -527,7 +536,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         """Handle a newly processed validated block."""
         # if the block is not already known to us
         if not self.check_new_block(block):
-            self.update_endblocks(block.short_id)
+            self.update_endblocks(block.long_id)
 
             logger.info(
                 f"{self.name[:10]}:  sending received block to "
@@ -1322,6 +1331,7 @@ require_blockchain_paths = {"KnownBlocksIndex", "ReceivedBlocks"}
 def run_blockchains() -> None:
     """Start running our blockchains."""
     get_scheduler().add_recurring_task(
+        "Pin-Cache-Renewal",
         networking.renew_ipfs_pin_cache,
         args=(),
         interval_sec=networking.IPFS_PIN_RENEWAL_PERIOD_SEC,

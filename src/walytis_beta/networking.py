@@ -20,7 +20,12 @@ if True:
     from walytis_beta_tools._experimental.ipfs_interface import ipfs
 
     # walytis_beta_tools must be loaded only after IPFS is initialised
-    from walytis_beta_tools.block_model import decode_short_id
+    from walytis_beta_tools.block_model import (
+        decode_long_id,
+        decode_short_id,
+        is_block_id_long,
+        short_from_long_id,
+    )
     from walytis_beta_tools.log import logger_networking as logger
 
 STARTUP_BLOCKLISTENER_PATIENCE = 10  # seconds
@@ -72,6 +77,7 @@ class Networking(ABC):
         )
         self.ipfs_peer_id = ipfs.peer_id
         get_scheduler().add_task(
+            f"{self.name} - Leaf-Blocks-Broadcaster",
             self.leaf_blocks_broadcaster,
             (STARTUP_BLOCKLISTENER_PATIENCE,),
             delay_sec=STARTUP_BLOCKLISTENER_PATIENCE,
@@ -84,7 +90,7 @@ class Networking(ABC):
         self.pubsub_listener = ipfs.pubsub.subscribe(
             self.blockchain_id, self.pubsub_message_handler
         )
-        logger.info(f"Created PubSub listener for {self.name[:10]}")
+        # logger.debug(f"Created PubSub listener for {self.name[:10]}")
 
     def pubsub_message_handler(self, pubsub_packet: dict) -> None:
         """Handle a pubsub message on the channel for new blocks comms."""
@@ -109,17 +115,17 @@ class Networking(ABC):
             self.lastcoms_time = datetime.now(timezone.utc)
             self.update_shared_leaf_blocks([data["block_id"]])
             block_id = string_to_bytes(data["block_id"])
-            logger.info(
-                f"{self.name[:10]}: PubSub: Received data for new block :"
-                f"{decode_short_id(block_id)['topics']}"
-            )
             if not block_id:
                 raise Exception("Pubsub Message Handler: Empty block ID")
             if not self.is_block_known(block_id):
+                logger.debug(
+                    f"{self.name[:10]}: PubSub: Received data for new block :"
+                    f"{decode_short_id(block_id)['topics']}"
+                )
                 self.new_block_published(block_id)
 
         elif message == "Leaf blocks:":
-            # logger.info(
+            # logger.debug(
             #     "PubSub: Received leaf blocks broadcast on "
             #     f"{self.name[:10]}."
             # )
@@ -133,9 +139,9 @@ class Networking(ABC):
                 block_id = string_to_bytes(block_id_str)
                 # download and process block if we don't know it yet
                 if not self.is_block_known(block_id):
-                    logger.info(
+                    logger.debug(
                         f"{self.name[:10]}: "
-                        "PubSub: Received data for unknown leaf block: "
+                        "PubSub: Leaf block: "
                         f"{decode_short_id(block_id)['topics']}"
                     )
                     self.new_block_published(block_id)
@@ -168,13 +174,26 @@ class Networking(ABC):
             self.__lslb_lock.release()
 
     def check_and_publish_leaf_blocks(self) -> None:
-        """Publish a latestblock message if the last message's were older."""
-        leaf_blocks = [
-            bytes_to_string(block_id) for block_id in self.current_endblocks
+        """Publish a latestblock message if the last message's were older.
+
+        A broadcast is suppressed when each of our local leaf blocks is
+        either present directly in the recent shared-leaf-blocks gossip,
+        or appears as a parent of a long-ID gossip entry (i.e. a peer has
+        already broadcast a child of our leaf, so the leaf is implicitly
+        known to the swarm). Decoding gossip entries to extract parents
+        only happens on the missing path, to keep the steady state cheap.
+        """
+        # (long_id_str, short_id_str) for each of our local leaf blocks
+        leaf_pairs = [
+            (
+                bytes_to_string(block_id),
+                bytes_to_string(short_from_long_id(block_id)),
+            )
+            for block_id in self.current_endblocks
         ]
 
         # if this blockchain is up and running properly yet, exit
-        if not leaf_blocks:
+        if not leaf_pairs:
             return
 
         self.__lslb_lock.acquire()
@@ -182,21 +201,46 @@ class Networking(ABC):
         # clean up outdated entries
         self.update_shared_leaf_blocks([], already_locked=True)
 
-        broadcast = False
-        for block_id_str in leaf_blocks:
-            if block_id_str not in self.__shared_leaf_blocks.keys():
-                broadcast = True
-                break
+        # Local leaves not directly present in the recent gossip.
+        missing = [
+            pair
+            for pair in leaf_pairs
+            if pair[0] not in self.__shared_leaf_blocks
+        ]
 
-        if broadcast:
+        # Only pay the decode cost when something looks missing.
+        if missing:
+            covered_parents: set[str] = set()
+            for shared_id_str in self.__shared_leaf_blocks.keys():
+                shared_id = string_to_bytes(shared_id_str)
+                if not is_block_id_long(shared_id):
+                    continue  # short-ID legacy entry: no parents to extract
+                try:
+                    parents = decode_long_id(shared_id)["parents"]
+                except Exception as e:
+                    logger.error(e)
+                    continue
+                for parent in parents:
+                    covered_parents.add(bytes_to_string(parent))
+
+            # Our leaves' short-ID strings vs gossip parents (also short IDs).
+            missing = [
+                pair for pair in missing if pair[1] not in covered_parents
+            ]
+
+        if missing:
+            leaf_blocks = [pair[0] for pair in leaf_pairs]
             data = json.dumps(
                 {"message": "Leaf blocks:", "leaf_blocks": leaf_blocks}
             ).encode()
             try:
+                logger.debug(f"{self.name[:10]}: Pubsub: Broadcasting...")
                 ipfs.pubsub.publish(self.blockchain_id, data)
             except Exception as e:
                 logger.error(e)
-        self.update_shared_leaf_blocks(leaf_blocks, already_locked=True)
+        self.update_shared_leaf_blocks(
+            [pair[0] for pair in leaf_pairs], already_locked=True
+        )
         self.__lslb_lock.release()
 
     def leaf_blocks_broadcaster(self, waiting_duration: float) -> None:
@@ -223,6 +267,7 @@ class Networking(ABC):
         )
         try:
             get_scheduler().add_task(
+                f"{self.name} - Leaf-Blocks-Broadcaster",
                 self.leaf_blocks_broadcaster,
                 (next_delay,),
                 delay_sec=next_delay,

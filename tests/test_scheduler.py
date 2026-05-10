@@ -21,7 +21,7 @@ def test_add_task_executes() -> None:
         results.append(value)
         completed.set()
 
-    scheduler.add_task(task, (123,))
+    scheduler.add_task("", task, (123,))
 
     assert completed.wait(timeout=1.0)
     assert results == [123]
@@ -44,7 +44,7 @@ def test_delayed_task_waits_before_execution() -> None:
         execution_time.append(time.perf_counter())
         completed.set()
 
-    scheduler.add_task(task, (), delay_sec=0.25)
+    scheduler.add_task("", task, (), delay_sec=0.25)
 
     assert completed.wait(timeout=1.0)
 
@@ -76,6 +76,7 @@ def test_recurring_task_repeats_until_true() -> None:
         return False
 
     scheduler.add_recurring_task(
+        "",
         recurring,
         (),
         interval_sec=0.05,
@@ -98,7 +99,7 @@ def test_terminate_cancels_pending_tasks() -> None:
     def task() -> None:
         executed.set()
 
-    scheduler.add_task(task, (), delay_sec=5.0)
+    scheduler.add_task("", task, (), delay_sec=5.0)
 
     scheduler.terminate()
 
@@ -115,7 +116,7 @@ def test_terminate_is_speedy() -> None:
         pass
 
     for _ in range(100):
-        scheduler.add_task(task, (), delay_sec=60.0)
+        scheduler.add_task("", task, (), delay_sec=60.0)
 
     start = time.perf_counter()
 
@@ -139,7 +140,7 @@ def test_no_threads_left_dangling_after_terminate() -> None:
     def task() -> None:
         completed.set()
 
-    scheduler.add_task(task, ())
+    scheduler.add_task("", task, ())
 
     assert completed.wait(timeout=1.0)
 
@@ -164,7 +165,7 @@ def test_add_task_after_termination_raises() -> None:
     scheduler.terminate()
 
     with pytest.raises(RuntimeError):
-        scheduler.add_task(lambda: None, ())
+        scheduler.add_task("", lambda: None, ())
 
 
 def test_add_recurring_task_after_termination_raises() -> None:
@@ -176,7 +177,7 @@ def test_add_recurring_task_after_termination_raises() -> None:
     scheduler.terminate()
 
     with pytest.raises(RuntimeError):
-        scheduler.add_recurring_task(lambda: True, ())
+        scheduler.add_recurring_task("", lambda: True, ())
 
 
 def test_task_execution_order_by_delay_then_insertion() -> None:
@@ -204,12 +205,12 @@ def test_task_execution_order_by_delay_then_insertion() -> None:
 
     # Inserted in a deliberately scrambled order. Pairs share a delay
     # so the insertion-order tiebreaker is exercised.
-    scheduler.add_task(task, ("late_1",),   delay_sec=base + 0.20)
-    scheduler.add_task(task, ("early_1",),  delay_sec=base + 0.00)
-    scheduler.add_task(task, ("mid_1",),    delay_sec=base + 0.10)
-    scheduler.add_task(task, ("late_2",),   delay_sec=base + 0.20)
-    scheduler.add_task(task, ("early_2",),  delay_sec=base + 0.00)
-    scheduler.add_task(task, ("mid_2",),    delay_sec=base + 0.10)
+    scheduler.add_task("", task, ("late_1",), delay_sec=base + 0.20)
+    scheduler.add_task("", task, ("early_1",), delay_sec=base + 0.00)
+    scheduler.add_task("", task, ("mid_1",), delay_sec=base + 0.10)
+    scheduler.add_task("", task, ("late_2",), delay_sec=base + 0.20)
+    scheduler.add_task("", task, ("early_2",), delay_sec=base + 0.00)
+    scheduler.add_task("", task, ("mid_2",), delay_sec=base + 0.10)
 
     assert completed.wait(timeout=3.0)
     assert execution_order == [
