@@ -89,9 +89,20 @@ class BlockRecords(ABC):
         self.block_record_initialised.set()
 
     def create_block_records(self, birth_time: datetime) -> None:
-        """Create this blockchain's block record file."""
+        """Create this blockchain's first block record file."""
         assert not self.index_files
-        self.create_new_index_file(birth_time)
+        # TODO: We got year out of range dates here for year=0, NOT ACCEPTABLE
+        self.create_new_index_file(
+            datetime(
+                year=2000,
+                month=9,
+                day=22,
+                hour=0,
+                minute=0,
+                second=0,
+                tzinfo=timezone.utc,
+            )
+        )
         self.load_block_records(ensure_ipfs_pinned=False)
 
     def check_new_block(self, block: Block) -> bool:
@@ -652,6 +663,11 @@ class BlockRecords(ABC):
         ):
             error_message = "BlockRecords.get_genesis_block not working"
             logger.error(error_message)
+            block_topics = [decode_short_id(b)["topics"] for b in blocks]
+            logger.error(
+                "First block index file has blocks with these topics:"
+            )
+            logger.error(str(block_topics))
             raise NotSupposedToHappenError(error_message)
 
         self._genesis_block_id = genesis_block_id  # cache

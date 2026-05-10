@@ -133,6 +133,11 @@ class Networking(ABC):
                 block_id = string_to_bytes(block_id_str)
                 # download and process block if we don't know it yet
                 if not self.is_block_known(block_id):
+                    logger.info(
+                        f"{self.name[:10]}: "
+                        "PubSub: Received data for unknown leaf block: "
+                        f"{decode_short_id(block_id)['topics']}"
+                    )
                     self.new_block_published(block_id)
 
             return
@@ -210,12 +215,7 @@ class Networking(ABC):
                 datetime.now(timezone.utc) - self.lastcoms_time
             ).total_seconds()
 
-        # if the channel has been silent for too long (incl. jitter)
-        if (
-            not time_since_last_coms
-            or time_since_last_coms >= waiting_duration
-        ):
-            self.check_and_publish_leaf_blocks()
+        self.check_and_publish_leaf_blocks()
 
         # generate wait tim ebefore reexcuting, with jitter
         next_delay = (
@@ -267,22 +267,6 @@ class Networking(ABC):
             return False
         return True
 
-    def get_newest_block_id(self) -> bytearray | None:
-        """Return the short_id of the newest block we have."""
-        self.check_alive()  # ensure this Blockchain object isn't shutting down
-
-        if not self.current_endblocks:
-            return None
-        latest_time = decode_short_id(self.current_endblocks[0])[
-            "creation_time"
-        ]
-        latest_block = self.current_endblocks[0]
-        for short_id in self.current_endblocks:
-            if latest_time < decode_short_id(short_id)["creation_time"]:
-                latest_time = decode_short_id(short_id)["creation_time"]
-                latest_block = short_id
-        return latest_block
-
     def get_peers(self) -> list[str]:
         """Get IPFS peer IDs of nodes who are currently online."""
         # get peers who are currently online
@@ -331,6 +315,6 @@ class Networking(ABC):
 
 def renew_ipfs_pin_cache() -> bool:
     """Update our cache of pinned IPFS content."""
-    logger.debug("SCH: Renewing IPFS pins cache...")
+    # logger.debug("SCH: Renewing IPFS pins cache...")
     ipfs.files.list_pins(cids_only=True)
     return False

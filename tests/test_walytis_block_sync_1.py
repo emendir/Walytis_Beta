@@ -236,6 +236,7 @@ def test_sync_on_awake() -> None:
     polite_wait(2)
     logger.info("Restarting docker 1...")
     brenthy_dockers[1].restart()
+    brenthy_dockers[1].await_ipfs_and_brenthy()
     logger.info("Restarted docker 1!")
 
     num_tries = SYNC_DUR_AWAKE // 5  # target approx 5-sec sleeps
@@ -258,8 +259,9 @@ def test_get_peers() -> None:
 
     logger.info("Restarting all dockers...")
     for container in brenthy_dockers:
-        # container.start()
         container.restart()
+    for container in brenthy_dockers:
+        container.await_ipfs_and_brenthy()
     polite_wait(PEERS_LISTING_DUR)
     peers = blockchain.get_peers()
 

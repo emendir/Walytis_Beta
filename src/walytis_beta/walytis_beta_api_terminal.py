@@ -3,6 +3,7 @@
 # pylint: disable=import-error
 import json
 import os
+import traceback
 from typing import Callable
 
 from brenthy_tools_beta.utils import (
@@ -465,6 +466,7 @@ def request_router(request: bytearray) -> bytes:
                 {"success": False, "error": "not understood"}
             ).encode()
     except Exception as e:
+        logger.error(traceback.format_stack(limit=8))
         logger.error(
             "Unhandled Exception in walytis_beta_api_terminal.request_router:"
             f"\n{e}"
