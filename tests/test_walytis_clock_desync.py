@@ -131,9 +131,6 @@ def test_preparations() -> None:
     shared_data.brenthy_docker_2.set_brenthy_clock_offset(TIMEDELTA)
     shared_data.brenthy_docker_3.set_brenthy_clock_offset(-1 * TIMEDELTA)
 
-    logger_tests.info("Awaiting brenthy on container 1...")
-    shared_data.brenthy_docker_1.await_brenthy()
-
     containers = [
         shared_data.brenthy_docker_1,
         shared_data.brenthy_docker_2,
@@ -148,8 +145,9 @@ def test_preparations() -> None:
     # set_brenthy_clock_offset() restarts brenthy but does not wait for it.
     # Re-await brenthy on the offset containers so subsequent steps don't race.
     logger_tests.info(
-        "Awaiting brenthy on containers 2 & 3 after clock-offset restart..."
+        "Awaiting brenthy on containers after clock-offset restart..."
     )
+    shared_data.brenthy_docker_1.await_brenthy()
     shared_data.brenthy_docker_2.await_brenthy()
     shared_data.brenthy_docker_3.await_brenthy()
 

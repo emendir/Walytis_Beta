@@ -93,6 +93,7 @@ def test_add_blocks() -> None:
 
 
 def test_reload_blockchain() -> None:
+    testing_utils.shared_data.blockchain.terminate()
     testing_utils.stop_walytis()
     testing_utils.run_walytis()
     testing_utils.shared_data.blockchain = walytis_beta_api.Blockchain(
