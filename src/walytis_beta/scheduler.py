@@ -62,8 +62,17 @@ class Scheduler:
         self._tasks: List[_ScheduledTask] = []
         self._counter = count()
 
-        self._condition = threading.Condition()
+        self._lock = threading.Lock()
+        self._wakeup = threading.Event()
         self._shutdown = False
+
+        # libfaketime intercepts CLOCK_REALTIME (and optionally MONOTONIC),
+        # which corrupts the kernel-level deadline that Condition/Event.wait
+        # passes to sem_timedwait/sem_clockwait. Fall back to a cooperative
+        # poll loop using time.sleep, which libfaketime handles correctly.
+        self._use_polling = bool(os.environ.get("FAKETIME")) or (
+            "faketime" in os.environ.get("LD_PRELOAD", "")
+        )
 
         self._scheduler_thread = threading.Thread(
             target=self._scheduler_loop,
@@ -112,12 +121,12 @@ class Scheduler:
             args=args,
         )
 
-        with self._condition:
+        with self._lock:
             if self._shutdown:
                 raise RuntimeError("Scheduler has been terminated")
 
             heapq.heappush(self._tasks, scheduled_task)
-            self._condition.notify()
+        self._wakeup.set()
 
     def add_recurring_task(
         self,
@@ -172,12 +181,12 @@ class Scheduler:
             interval_sec=interval_sec,
         )
 
-        with self._condition:
+        with self._lock:
             if self._shutdown:
                 raise RuntimeError("Scheduler has been terminated")
 
             heapq.heappush(self._tasks, scheduled_task)
-            self._condition.notify()
+        self._wakeup.set()
 
     def terminate(self) -> None:
         """Terminate the scheduler.
@@ -191,39 +200,57 @@ class Scheduler:
         Running tasks are allowed to complete.
         """
         logger.info("Stopping scheduler...")
-        with self._condition:
+        with self._lock:
             self._shutdown = True
             self._tasks.clear()
-            self._condition.notify_all()
+        self._wakeup.set()
 
         self._scheduler_thread.join()
         self._executor.shutdown(wait=True)
+
+    def _wait_with_timeout(self, timeout: float) -> None:
+        """Wait until `timeout` seconds elapse or `self._wakeup` is set.
+
+        In polling mode (libfaketime detected), use `time.sleep` in small
+        chunks instead of `Event.wait(timeout=...)`, since the latter ends
+        up handing the kernel a faked absolute deadline that the kernel
+        evaluates against the real clock.
+        """
+        if self._use_polling:
+            deadline = time.monotonic() + timeout
+            while not self._wakeup.is_set():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    break
+                time.sleep(min(remaining, 0.05))
+        else:
+            self._wakeup.wait(timeout=timeout)
+        self._wakeup.clear()
 
     def _scheduler_loop(self) -> None:
         """Run the main scheduler loop running in a background thread."""
         logger.info("Starting scheduler...")
         while True:
-            with self._condition:
-                while True:
+            next_task: Optional[_ScheduledTask] = None
+            while next_task is None:
+                wait_time: Optional[float] = None
+                with self._lock:
                     if self._shutdown:
                         return
+                    if self._tasks:
+                        head = self._tasks[0]
+                        delay = head.run_at - time.monotonic()
+                        if delay <= 0:
+                            next_task = heapq.heappop(self._tasks)
+                            continue
+                        wait_time = delay
 
-                    if not self._tasks:
-                        self._condition.wait()
-                        continue
-
-                    now = time.monotonic()
-                    next_task = self._tasks[0]
-
-                    delay = next_task.run_at - now
-
-                    if delay <= 0:
-                        heapq.heappop(self._tasks)
-                        break
-
-                    # Sleep only until the next task is due,
-                    # but wake early if a newer earlier task is added.
-                    self._condition.wait(timeout=delay)
+                # Wait outside the lock so producers can push tasks.
+                if wait_time is None:
+                    self._wakeup.wait()
+                    self._wakeup.clear()
+                else:
+                    self._wait_with_timeout(wait_time)
 
             try:
                 fut = self._executor.submit(self._execute_task, next_task)
@@ -240,6 +267,7 @@ class Scheduler:
                     [t.name for t in threading.enumerate()],
                     sys.meta_path is not None,
                 )
+                continue
 
             fut.add_done_callback(
                 lambda f: f.exception()
@@ -287,10 +315,13 @@ class Scheduler:
                     interval_sec=scheduled_task.interval_sec,
                 )
 
-                with self._condition:
+                notify = False
+                with self._lock:
                     if not self._shutdown:
                         heapq.heappush(self._tasks, rescheduled_task)
-                        self._condition.notify()
+                        notify = True
+                if notify:
+                    self._wakeup.set()
             else:
                 logger.debug(
                     "Scheduler {self._executor._work_queue.qsize()}: ending recurrance {task.name}"

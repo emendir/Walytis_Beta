@@ -16,7 +16,11 @@ from testing_utils import (
 if True:
     from datetime import timedelta
 
-    from brenthy_docker import BrenthyDocker, delete_containers
+    from brenthy_docker import (
+        BrenthyDocker,
+        delete_containers,
+        docker_swarm_connect,
+    )
     from build_docker import build_docker_image
     from conftest import get_rebuild_docker, logger_tests
     from emtest import await_thread_cleanup
@@ -130,6 +134,17 @@ def test_preparations() -> None:
     logger_tests.info("Awaiting brenthy on container 1...")
     shared_data.brenthy_docker_1.await_brenthy()
 
+    containers = [
+        shared_data.brenthy_docker_1,
+        shared_data.brenthy_docker_2,
+        shared_data.brenthy_docker_3,
+    ]
+    for source in containers:
+        for target in containers:
+            if source is target:
+                continue
+            docker_swarm_connect(source, target)
+
     # set_brenthy_clock_offset() restarts brenthy but does not wait for it.
     # Re-await brenthy on the offset containers so subsequent steps don't race.
     logger_tests.info(
@@ -137,29 +152,6 @@ def test_preparations() -> None:
     )
     shared_data.brenthy_docker_2.await_brenthy()
     shared_data.brenthy_docker_3.await_brenthy()
-
-    # IPFS swarm connectivity between containers is needed for
-    # test_join_blockchains (each container fetches another's appdata_cid via
-    # IPFS). Containers were created with await_ipfs=False so this was never
-    # established; do it now. await_ipfs() makes the host's IPFS swarm-connect
-    # to the container, which then bridges container-to-container traffic.
-    logger_tests.info(
-        "Awaiting IPFS swarm connectivity for all three containers..."
-    )
-    shared_data.brenthy_docker_1.await_ipfs()
-    shared_data.brenthy_docker_2.await_ipfs()
-    shared_data.brenthy_docker_3.await_ipfs()
-
-    # ensure each BrenthyDocker object knows its IPFS peer ID
-    shared_data.brenthy_docker_1.get_ipfs_id()
-    shared_data.brenthy_docker_2.get_ipfs_id()
-    shared_data.brenthy_docker_3.get_ipfs_id()
-    logger_tests.info(
-        "Container IPFS IDs: 1=%s 2=%s 3=%s",
-        shared_data.brenthy_docker_1.ipfs_id,
-        shared_data.brenthy_docker_2.ipfs_id,
-        shared_data.brenthy_docker_3.ipfs_id,
-    )
 
 
 @pytest.mark.dependency(depends=["test_preparations"])
