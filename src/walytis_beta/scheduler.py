@@ -1,13 +1,13 @@
 """Custom scheduler for efficiently and effectively managing parallelism."""
 
 from __future__ import annotations
-import traceback
 
 import heapq
 import os
 import sys
 import threading
 import time
+import traceback
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from itertools import count
@@ -299,12 +299,12 @@ class Scheduler:
 
         if scheduled_task.recurring:
             if result is not True:
-                logger.debug(
-                    f"Scheduler {
-                        self._executor._work_queue.qsize()
-                    } : rescheduling task {scheduled_task.name} for "
-                    f"{scheduled_task.interval_sec}..."
-                )
+                # logger.debug(
+                #     f"Scheduler {
+                #         self._executor._work_queue.qsize()
+                #     } : rescheduling task {scheduled_task.name} for "
+                #     f"{scheduled_task.interval_sec}..."
+                # )
                 rescheduled_task = _ScheduledTask(
                     name=scheduled_task.name,
                     run_at=time.monotonic() + scheduled_task.interval_sec,
@@ -322,10 +322,10 @@ class Scheduler:
                         notify = True
                 if notify:
                     self._wakeup.set()
-            else:
-                logger.debug(
-                    "Scheduler {self._executor._work_queue.qsize()}: ending recurrance {task.name}"
-                )
+            # else:
+            #     logger.debug(
+            #         "Scheduler {self._executor._work_queue.qsize()}: ending recurrance {task.name}"
+            #     )
 
 
 _GLOBAL_SCHEDULER_MAX_THREADS = 50

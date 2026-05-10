@@ -234,7 +234,7 @@ class Networking(ABC):
                 {"message": "Leaf blocks:", "leaf_blocks": leaf_blocks}
             ).encode()
             try:
-                logger.debug(f"{self.name[:10]}: Pubsub: Broadcasting...")
+                # logger.debug(f"{self.name[:10]}: Pubsub: Broadcasting...")
                 ipfs.pubsub.publish(self.blockchain_id, data)
             except Exception as e:
                 logger.error(e)

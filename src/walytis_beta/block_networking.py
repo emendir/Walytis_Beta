@@ -5,7 +5,6 @@
 import json
 import os
 from tempfile import NamedTemporaryFile
-from typing import Callable
 
 from brenthy_tools_beta.utils import (  # pylint: disable=unused-import
     bytes_to_string,
