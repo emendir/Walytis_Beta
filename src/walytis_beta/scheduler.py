@@ -1,4 +1,8 @@
-"""Custom scheduler for efficiently and effectively managing parallelism."""
+"""Custom scheduler for efficiently and effectively managing parallelism.
+
+The scheduler must also work when libfaketime is in use, as that is used
+in some tests.
+"""
 
 from __future__ import annotations
 
@@ -91,6 +95,8 @@ class Scheduler:
         """Schedule a one-time task for execution.
 
         Args:
+            name:
+                Label for logging.
             task:
                 Callable to execute.
 
@@ -109,7 +115,8 @@ class Scheduler:
         """
         if delay_sec < 0:
             raise ValueError("delay_sec cannot be negative")
-        # logger.debug(f"{self._executor._work_queue.qsize()} Adding task {name}")
+        # logger.debug(f"{self._executor._work_queue.qsize()} "
+        # f"Adding task {name}")
         if not self._scheduler_thread.is_alive():
             logger.error("SCHEDULER IS DEAD!!!")
 
@@ -142,6 +149,8 @@ class Scheduler:
         Otherwise, it is rescheduled automatically.
 
         Args:
+            name:
+                Label for logging.
             task:
                 Callable returning a boolean value.
 
@@ -324,7 +333,8 @@ class Scheduler:
                     self._wakeup.set()
             # else:
             #     logger.debug(
-            #         "Scheduler {self._executor._work_queue.qsize()}: ending recurrance {task.name}"
+            #         "Scheduler {self._executor._work_queue.qsize()}: ending "
+            #         "recurrance {task.name}"
             #     )
 
 

@@ -11,6 +11,8 @@ ID recording format: long_id + 000000
 import os
 from datetime import timedelta, timezone
 
+from walytis_beta_tools.log import LOG_BC_NAME_LEN
+
 from .networking import IPFS_PIN_CACHE_AGE_SEC, ipfs
 
 if True:
@@ -145,7 +147,7 @@ class BlockRecords(ABC):
                         + bytearray([0, 0, 0, 0, 0, 0])
                     )
                 logger.info(
-                    f"{self.name[:10]}: "
+                    f"{self.name[:LOG_BC_NAME_LEN]}: "
                     "Block is new. Added block to ID Records."
                 )
                 if self.number_of_known_ids is not None:
@@ -234,7 +236,7 @@ class BlockRecords(ABC):
             entry_list: list[bytearray] = []
         else:
             logger.error(
-                f"{self.name[:10]}: "
+                f"{self.name[:LOG_BC_NAME_LEN]}: "
                 "error: index_file_reader was called with an "
                 "invalid task: " + task
             )
@@ -258,7 +260,7 @@ class BlockRecords(ABC):
             ) -> int | bytearray | list[bytearray] | None:
                 if not success:
                     logger.error(
-                        f"{self.name[:10]}: "
+                        f"{self.name[:LOG_BC_NAME_LEN]}: "
                         "BlockRecords: error reading an index file."
                     )
                     return None
@@ -271,7 +273,7 @@ class BlockRecords(ABC):
                 elif list_ids:
                     return entry_list
                 logger.error(
-                    f"{self.name[:10]}: "
+                    f"{self.name[:LOG_BC_NAME_LEN]}: "
                     "BlockRecords: Bug in index_file_reader(), this "
                     "line isn't to be reached."
                 )
@@ -308,7 +310,7 @@ class BlockRecords(ABC):
                     # making sure the end code is in place
                     if file_reader.read(6) != bytearray([0, 0, 0, 0, 0, 0]):
                         logger.error(
-                            f"{self.name[:10]}: "
+                            f"{self.name[:LOG_BC_NAME_LEN]}: "
                             "error in the Block ID records in index file"
                             f" {file}. Block ID entry was not followed by the "
                             "entry separator bytearray([0,0,0,0,0,0])."
@@ -455,7 +457,9 @@ class BlockRecords(ABC):
         result = self.index_file_reader("list_ids", filename)
         if result is None:
             logger.warning(
-                f"{self.name[:10]}:  BlockRecords.list_ids: index_file_reader "
+                f"{
+                    self.name[:LOG_BC_NAME_LEN]
+                }:  BlockRecords.list_ids: index_file_reader "
                 "returned None"
             )
             return []
@@ -482,7 +486,9 @@ class BlockRecords(ABC):
                 break
         if right_file is None:
             message = (
-                f"{self.name[:10]} Block Records: Asked for block that is "
+                f"{
+                    self.name[:LOG_BC_NAME_LEN]
+                } Block Records: Asked for block that is "
                 "older than our records: "
             )
             message += str(block_time)
@@ -541,7 +547,9 @@ class BlockRecords(ABC):
         self.check_alive()  # ensure this Blockchain object isn't shutting down
 
         logger.info(
-            f"{self.name[:10]}:  Loading the record of known blocks..."
+            f"{
+                self.name[:LOG_BC_NAME_LEN]
+            }:  Loading the record of known blocks..."
         )
         # loading a list of all index files for the ID records
         if not os.path.exists(self.index_dir):
@@ -697,7 +705,7 @@ class BlockRecords(ABC):
                         logger.error(
                             f"ensure_ipfs_pinned: published "
                             f"block's cid is not the same as its file name "
-                            f"{self.name[:10]} {block_cid}"
+                            f"{self.name[:LOG_BC_NAME_LEN]} {block_cid}"
                         )
                     else:
                         ipfs.files.pin(block_cid)

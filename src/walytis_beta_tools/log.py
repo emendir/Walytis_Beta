@@ -15,6 +15,8 @@ from emtest.log_utils import get_app_log_dir
 MAX_RECORD_NAME_LENGTH = 16
 LOG_TIMESTAMP_FORMAT = "%Y-%m-%d~%H:%M:%S.%f"
 
+LOG_BC_NAME_LEN = 10
+
 
 class MillisecondFormatter(logging.Formatter):
     """Logging formatter which formats timestamps with milliseconds."""

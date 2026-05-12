@@ -26,7 +26,7 @@ from walytis_beta_tools.block_model import (
 from walytis_beta_tools.exceptions import NotSupposedToHappenError
 
 # import api_terminal as AppCom
-from walytis_beta_tools.log import logger, logger_join
+from walytis_beta_tools.log import LOG_BC_NAME_LEN, logger, logger_join
 from walytis_beta_tools.versions import WALYTIS_BETA_CORE_VERSION
 
 from . import networking, walytis_beta_api_terminal
@@ -199,7 +199,9 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
             backup_path = self.appdata_dir + "_BACKUP"
             logger.error(
                 "This shouldn't happen but it has: Appdata path "
-                f"already exists for blockchain {self.name[:10]}. "
+                f"already exists for blockchain {
+                    self.name[:LOG_BC_NAME_LEN]
+                }. "
                 f"Moving it to {backup_path}."
             )
             if os.path.exists(backup_path):
@@ -271,7 +273,9 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         elif self.blockchain_id not in topics:
             topics.append(self.blockchain_id)
 
-        logger.info(f"{self.name[:10]}:  Creating block for {topics}...")
+        logger.info(
+            f"{self.name[:LOG_BC_NAME_LEN]}:  Creating block for {topics}..."
+        )
 
         self.create_block_lock.acquire()
         block_blockchain_version = WALYTIS_BETA_CORE_VERSION
@@ -351,9 +355,11 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
                     "new timestamp"
                 )
 
-        logger.info(f"{self.name[:10]}:  Finished building block.")
+        logger.info(
+            f"{self.name[:LOG_BC_NAME_LEN]}:  Finished building block."
+        )
         if self._genesis:
-            # logger.info(f"{self.name[:10]}:  Genesis block!")
+            # logger.info(f"{self.name[:LOG_BC_NAME_LEN]}:  Genesis block!")
             # manually cache block because BlockRecords isn't initialised
             self.cache_block(block.long_id)
         else:
@@ -361,7 +367,9 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
 
         self.update_endblocks(block.long_id)
         logger.info(
-            f"{self.name[:10]}:  Finished adding new block to the blockchain."
+            f"{
+                self.name[:LOG_BC_NAME_LEN]
+            }:  Finished adding new block to the blockchain."
         )
 
         # DEBUG
@@ -369,49 +377,51 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
 
         if block.ipfs_cid != long_id["ipfs_cid"]:
             logger.warning(
-                f"{self.name[:10]}:  MISMATCH ipfs_cid "
+                f"{self.name[:LOG_BC_NAME_LEN]}:  MISMATCH ipfs_cid "
                 + str(block.ipfs_cid)
                 + " != "
                 + str(long_id["ipfs_cid"])
             )
         if block.creator_id != long_id["creator_id"]:
             logger.warning(
-                f"{self.name[:10]}:  MISMATCH creator_id "
+                f"{self.name[:LOG_BC_NAME_LEN]}:  MISMATCH creator_id "
                 + str(block.creator_id)
                 + " != "
                 + str(long_id["creator_id"])
             )
         if block.creation_time != long_id["creation_time"]:
             logger.warning(
-                f"{self.name[:10]}:  MISMATCH creation_time "
+                f"{self.name[:LOG_BC_NAME_LEN]}:  MISMATCH creation_time "
                 + str(block.creation_time)
                 + " != "
                 + str(long_id["creation_time"])
             )
         if block.topics != long_id["topics"]:
             logger.warning(
-                f"{self.name[:10]}:  MISMATCH topics "
+                f"{self.name[:LOG_BC_NAME_LEN]}:  MISMATCH topics "
                 + str(block.topics)
                 + " != "
                 + str(long_id["topics"])
             )
         if block._content_length != long_id["content_length"]:
             logger.warning(
-                f"{self.name[:10]}:  MISMATCH content_length "
+                f"{self.name[:LOG_BC_NAME_LEN]}:  MISMATCH content_length "
                 + str(block._content_length)
                 + " != "
                 + str(long_id["content_length"])
             )
         if block._n_parents != long_id["n_parents"]:
             logger.warning(
-                f"{self.name[:10]}:  MISMATCH n_parents "
+                f"{self.name[:LOG_BC_NAME_LEN]}:  MISMATCH n_parents "
                 + str(block._n_parents)
                 + " != "
                 + str(long_id["n_parents"])
             )
         if block._content_hash_algorithm != long_id["content_hash_algorithm"]:
             logger.warning(
-                f"{self.name[:10]}:  MISMATCH content_hash_algorithm "
+                f"{
+                    self.name[:LOG_BC_NAME_LEN]
+                }:  MISMATCH content_hash_algorithm "
                 + str(block._content_hash_algorithm)
                 + " != "
                 + str(long_id["content_hash_algorithm"])
@@ -419,14 +429,14 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
 
         if block._content_hash != long_id["content_hash"]:
             logger.warning(
-                f"{self.name[:10]}:  MISMATCH hash "
+                f"{self.name[:LOG_BC_NAME_LEN]}:  MISMATCH hash "
                 + str(block._content_hash)
                 + " != "
                 + str(long_id["content_hash"])
             )
         if block._parents_hash != long_id["parents_hash"]:
             logger.warning(
-                f"{self.name[:10]}:  MISMATCH hash "
+                f"{self.name[:LOG_BC_NAME_LEN]}:  MISMATCH hash "
                 + str(block._parents_hash)
                 + " != "
                 + str(long_id["parents_hash"])
@@ -435,7 +445,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
             len(block.parents) > 0 and len(long_id["parents"]) > 0
         ):
             logger.warning(
-                f"{self.name[:10]}:  MISMATCH parents"
+                f"{self.name[:LOG_BC_NAME_LEN]}:  MISMATCH parents"
                 + str(block.parents)
                 + " != "
                 + str(long_id[5])
@@ -461,7 +471,11 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         """Eventhandler for when a notification of a new block is received."""
         self.check_alive()  # ensure this Blockchain object isn't shutting down
 
-        logger.info(f"{self.name[:10]}:  Received new block, processing...")
+        logger.info(
+            f"{
+                self.name[:LOG_BC_NAME_LEN]
+            }:  Received new block, processing..."
+        )
         self.download_and_process_block(short_id)
 
     def download_and_process_block(
@@ -480,42 +494,57 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
             ipfs_cid = decode_short_id(short_id)["ipfs_cid"]
             # get block datafile from IPFS
             logger.debug(
-                f"{self.name[:10]}: Downloading blockfile... {ipfs_cid}"
+                f"{self.name[:LOG_BC_NAME_LEN]}: Downloading blockfile... {
+                    ipfs_cid
+                }"
             )
 
             block_data = ipfs.files.read(ipfs_cid)
-            logger.debug(f"{self.name[:10]}: Downloaded blockfile.")
+            logger.debug(
+                f"{self.name[:LOG_BC_NAME_LEN]}: Downloaded blockfile."
+            )
         except Exception as error:
             logger.error(error)
 
             logger.error(
-                f"{self.name[:10]}: Received data but failed to "
-                + f"find block.\n{self.name[:10]}\nBlock ID: \n{short_id}"
+                f"{self.name[:LOG_BC_NAME_LEN]}: Received data but failed to "
+                f"find block.\n"
+                f"{self.name[:LOG_BC_NAME_LEN]}\nBlock ID: \n{short_id}"
             )
             return None
         block = None
         try:
-            logger.debug(f"{self.name[:10]}: Reading block...")
+            logger.debug(f"{self.name[:LOG_BC_NAME_LEN]}: Reading block...")
             block = self.read_block(block_data, ipfs_cid, live=live)
         except Exception as error:  # if file data seems corrupt
             logger.error(error)
             logger.info(
-                f"{self.name[:10]}: "
+                f"{self.name[:LOG_BC_NAME_LEN]}: "
                 "Failed to build block. Removing block-file "
                 "from IPFS storage"
             )
             # remove block-file from IPFS storage
             ipfs.files.remove(ipfs_cid)
         if not block:
-            logger.info(f"{self.name[:10]}:  Failed to load and add block.")
+            logger.info(
+                f"{
+                    self.name[:LOG_BC_NAME_LEN]
+                }:  Failed to load and add block."
+            )
 
             return None
-        logger.info(f"{self.name[:10]}:  Block was processed: {block.topics}")
+        logger.info(
+            f"{self.name[:LOG_BC_NAME_LEN]}:  Block was processed: {
+                block.topics
+            }"
+        )
         while short_id[-1] == 0:
             short_id = short_id[:-1]
         if bytearray(block.short_id) != bytearray(short_id):  # suspicious
             message = (
-                f"{self.name[:10]}: The decoded block's ID is not the "
+                f"{
+                    self.name[:LOG_BC_NAME_LEN]
+                }: The decoded block's ID is not the "
                 + "same as the one we are looking for.\n"
             )
             message += f"Looking for: {bytearray(short_id)}\n"
@@ -529,7 +558,9 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
 
         self.on_block_confirmed(block)
 
-        logger.info(f"{self.name[:10]}:  Finished processing new block.")
+        logger.info(
+            f"{self.name[:LOG_BC_NAME_LEN]}:  Finished processing new block."
+        )
         return block
 
     def on_block_confirmed(self, block: Block) -> None:
@@ -539,7 +570,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
             self.update_endblocks(block.long_id)
 
             logger.info(
-                f"{self.name[:10]}:  sending received block to "
+                f"{self.name[:LOG_BC_NAME_LEN]}:  sending received block to "
                 + "applications..."
             )
 
@@ -575,17 +606,20 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
 
         if [b for b in self.unconfirmed_blocks if b.ipfs_cid == ipfs_cid]:
             logger.debug(
-                f"{self.name[:10]}:  read_block: this block is already in our "
+                f"{
+                    self.name[:LOG_BC_NAME_LEN]
+                }:  read_block: this block is already in our "
                 "unconfirmed_blocks list "
             )
             return None
         # if self.is_block_cid_known(ipfs_cid):
         #     logger.debug(
-        #         f"{self.name[:10]}:  read_block: we already know this block."
+        #         f"{self.name[:LOG_BC_NAME_LEN]}:  read_block: "
+        #         "we already know this block."
         #     )
         #     return self.load_block_from_cid(ipfs_cid)
         logger.info(
-            f"{self.name[:10]}:  read_block: Decoding block "
+            f"{self.name[:LOG_BC_NAME_LEN]}:  read_block: Decoding block "
             f"{'(live)' if live else '(not live)'}"
         )
 
@@ -596,15 +630,20 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         if live:
             # Check block's parents
             # logger.info(
-            # f"{self.name[:10]}:  read_block: Checking parents..."
+            # f"{self.name[:LOG_BC_NAME_LEN]}:  read_block: "
+            # "Checking parents..."
             # )
             result = self.check_blocks_parents(block.parents)
             logger.info(
-                f"{self.name[:10]}:  read_block: Checked parents: {result}"
+                f"{
+                    self.name[:LOG_BC_NAME_LEN]
+                }:  read_block: Checked parents: {result}"
             )
             if result == "invalid":
                 logger.warning(
-                    f"{self.name[:10]}: blockchain_manager.Readblock: "
+                    f"{
+                        self.name[:LOG_BC_NAME_LEN]
+                    }: blockchain_manager.Readblock: "
                     "self.check_blocks_parents returned 'invalid'.  "
                     f"Block CID: {block.ipfs_cid} "
                     f"Topics: {block.topics}"
@@ -622,7 +661,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
                 )
                 return None
             if len(block.parents) == 0:
-                logger.info(f"{self.name[:10]}:  Genesis block!")
+                logger.info(f"{self.name[:LOG_BC_NAME_LEN]}:  Genesis block!")
 
             # # Check block's timestamp is in the past
             # if creation_time > datetime.now(timezone.utc):
@@ -641,7 +680,9 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         # making sure the block's block_hash is correct
         if not block.check_integrity():
             logger.warning(
-                f"{self.name[:10]}:  The received block is not valid!Removing "
+                f"{
+                    self.name[:LOG_BC_NAME_LEN]
+                }:  The received block is not valid!Removing "
                 "block-file from IPFS storage"
             )
             # remove block-file from IPFS storage
@@ -650,7 +691,9 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
 
         if self:
             logger.info(
-                f"{self.name[:10]}:  Block from {block.topics} decoded."
+                f"{self.name[:LOG_BC_NAME_LEN]}:  Block from {
+                    block.topics
+                } decoded."
             )
 
         if not live:
@@ -667,7 +710,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
                 self.unconfirmed_blocks.append(block)
             self.blocks_to_confirm_lock.release()
             logger.info(
-                f"{self.name[:10]}: "
+                f"{self.name[:LOG_BC_NAME_LEN]}: "
                 "Block's parents not all confirmed, added to "
                 f"blocks_to_confirm."
             )
@@ -681,7 +724,11 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
             # ))
             return None
         else:  # parents_confirmed == True
-            logger.info(f"{self.name[:10]}:  All in order with the new block.")
+            logger.info(
+                f"{
+                    self.name[:LOG_BC_NAME_LEN]
+                }:  All in order with the new block."
+            )
             self.blocks_to_confirm_lock.acquire()
             _update_btf = block.short_id in self.blocks_to_find
             if _update_btf:
@@ -724,7 +771,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         # Ensure there aren't duplicates in parents:
         if not are_elements_unique(parents):
             logger.warning(
-                f"{self.name[:10]}:  Block has repeated parents. "
+                f"{self.name[:LOG_BC_NAME_LEN]}:  Block has repeated parents. "
                 "Block not accepted."
             )
             parent_cids = [decode_short_id(parent) for parent in parents]
@@ -764,7 +811,9 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         if len(parents) != len(self.remove_ancestors(parents)):
             logger.warning(
                 (
-                    f"{self.name[:10]}:  Some of the block's parents are "
+                    f"{
+                        self.name[:LOG_BC_NAME_LEN]
+                    }:  Some of the block's parents are "
                     "ancestors of each other."
                 )
             )
@@ -812,11 +861,12 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         if num_confirmed > 0:
             self.check_on_unconfirmed_blocks()
         # logger.info(
-        #     f"{self.name[:10]} Unconfirmed Blocks: "
+        #     f"{self.name[:LOG_BC_NAME_LEN]} Unconfirmed Blocks: "
         #     f"{len(self.unconfirmed_blocks)}"
         # )
         # logger.info(
-        # f"{self.name[:10]} Blocks to Find: {len(self.blocks_to_find)}"
+        # f"{self.name[:LOG_BC_NAME_LEN]} Blocks to Find: "
+        # f"{len(self.blocks_to_find)}"
         # )
 
     def look_for_blocks_to_find(self) -> None:
@@ -902,7 +952,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         self.check_alive()  # ensure this Blockchain object isn't shutting down
 
         logger.info(
-            f"{self.name[:10]}: "
+            f"{self.name[:LOG_BC_NAME_LEN]}: "
             "on_join_request_received: received join Request"
         )
         self.peer_monitor.register_contact_event(peer_id)
@@ -949,7 +999,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
 
             else:
                 logger.info(
-                    f"{self.name[:10]}: "
+                    f"{self.name[:LOG_BC_NAME_LEN]}: "
                     "on_join_request_received: Couldn't find "
                     f"Invitation {invitation}"
                 )
@@ -973,7 +1023,7 @@ class Blockchain(BlockchainAppdata, BlockRecords, Networking):
         self._terminate = True
         self.terminate_networking()
         self.conv_lis.terminate()
-        logger.info(f"{self.name[:10]}: Shut down.")
+        logger.info(f"{self.name[:LOG_BC_NAME_LEN]}: Shut down.")
 
     def check_alive(self) -> None:
         """Raise an exception if this blockchain is not running."""

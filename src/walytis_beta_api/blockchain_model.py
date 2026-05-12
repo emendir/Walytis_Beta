@@ -34,6 +34,7 @@ from walytis_beta_tools.exceptions import (  # pylint: disable=unused-import
     BlockNotFoundError,
     NotSupposedToHappenError,
 )
+from walytis_beta_tools.log import LOG_BC_NAME_LEN
 from walytis_beta_tools.log import logger_blockchain_model as logger
 
 from ._experimental.generic_blockchain import (
@@ -166,31 +167,51 @@ class Blockchain(GenericBlockchain):
             error = TypeError(
                 "The blockchain_id parameter must be of type string."
             )
-            logger.error(f"{self.name[:10]}: {function_name()}: {str(error)}")
+            logger.error(
+                f"{self.name[:LOG_BC_NAME_LEN]}: {function_name()}: {
+                    str(error)
+                }"
+            )
             raise error
         if appdata_dir and app_name:
             error = ValueError(
                 "Don't pass both app_name and appdata_dir. "
                 "You can pass one of them or none."
             )
-            logger.error(f"{self.name[:10]}: {function_name()}: {str(error)}")
+            logger.error(
+                f"{self.name[:LOG_BC_NAME_LEN]}: {function_name()}: {
+                    str(error)
+                }"
+            )
             raise error
 
         if not isinstance(app_name, str):
             error = TypeError("The app_name parameter must be of type string.")
-            logger.error(f"{self.name[:10]}: {function_name()}: {str(error)}")
+            logger.error(
+                f"{self.name[:LOG_BC_NAME_LEN]}: {function_name()}: {
+                    str(error)
+                }"
+            )
             raise error
         if not isinstance(appdata_dir, str):
             error = TypeError(
                 "The appdata_dir parameter must be of type string."
             )
-            logger.error(f"{self.name[:10]}: {function_name()}: {str(error)}")
+            logger.error(
+                f"{self.name[:LOG_BC_NAME_LEN]}: {function_name()}: {
+                    str(error)
+                }"
+            )
             raise error
         if appdata_dir and not os.path.isdir(appdata_dir):
             _error = FileNotFoundError(
                 "The appdata_dir parameter must be an exising directory."
             )
-            logger.error(f"{self.name[:10]}: {function_name()}: {str(_error)}")
+            logger.error(
+                f"{self.name[:LOG_BC_NAME_LEN]}: {function_name()}: {
+                    str(_error)
+                }"
+            )
             raise _error
 
         self._blocklist_lock = Lock()
@@ -262,7 +283,11 @@ class Blockchain(GenericBlockchain):
         try:
             block = create_block(self.blockchain_id, content, topics=topics)
         except BlockCreationError as error:
-            logger.error(f"{self.name[:10]}: {function_name()}: {str(error)}")
+            logger.error(
+                f"{self.name[:LOG_BC_NAME_LEN]}: {function_name()}: {
+                    str(error)
+                }"
+            )
             self._blocklist_lock.release()
             raise error
 
@@ -355,7 +380,11 @@ class Blockchain(GenericBlockchain):
                 "This block isn't recorded (by brenthy_api.Blockchain) as "
                 "being part of this blockchain."
             )
-            logger.error(f"{self.name[:10]}: {function_name()}: {str(error)}")
+            logger.error(
+                f"{self.name[:LOG_BC_NAME_LEN]}: {function_name()}: {
+                    str(error)
+                }"
+            )
             raise error
 
     def create_invitation(
@@ -463,7 +492,9 @@ class Blockchain(GenericBlockchain):
                     self._update_blocks_list(block, already_locked=True)
 
                 logger.info(
-                    f"{self.name[:10]}: Received new block: {block.topics}"
+                    f"{self.name[:LOG_BC_NAME_LEN]}: Received new block: {
+                        block.topics
+                    }"
                 )
                 # call user's block_received_handler
                 # only if the block isn't a genesis block
@@ -481,7 +512,9 @@ class Blockchain(GenericBlockchain):
                             # an in-flight blocks-listener event) or the
                             # interpreter is shutting down. Drop the work.
                             logger.debug(
-                                f"{self.name[:10]}: dropping block handler "
+                                f"{
+                                    self.name[:LOG_BC_NAME_LEN]
+                                }: dropping block handler "
                                 f"submit during shutdown: {e}"
                             )
                 if not self.update_blockids_before_handling:
@@ -489,7 +522,9 @@ class Blockchain(GenericBlockchain):
 
             except Exception as e:
                 logger.error(
-                    f"{self.name[:10]}: Blockchain._on_new_block_received: {e}"
+                    f"{
+                        self.name[:LOG_BC_NAME_LEN]
+                    }: Blockchain._on_new_block_received: {e}"
                 )
         if not already_locked_block_received:
             self._block_received_handler_lock.release()
@@ -550,7 +585,11 @@ class Blockchain(GenericBlockchain):
                 "Got no latest blocks from blockchain. "
                 "This is probably due to a bug in walytis_api."
             )
-            logger.error(f"{self.name[:10]}: {function_name()}: {str(error)}")
+            logger.error(
+                f"{self.name[:LOG_BC_NAME_LEN]}: {function_name()}: {
+                    str(error)
+                }"
+            )
             raise error
         count = 0
         for block_id in latest_blocks:

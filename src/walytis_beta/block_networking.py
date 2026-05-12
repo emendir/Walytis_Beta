@@ -11,6 +11,7 @@ from brenthy_tools_beta.utils import (  # pylint: disable=unused-import
 )
 
 from walytis_beta_tools import block_model
+from walytis_beta_tools.log import LOG_BC_NAME_LEN
 from walytis_beta_tools.log import logger_networking as logger
 
 from .networking import ipfs
@@ -80,7 +81,9 @@ class Block(block_model.Block):
             logger.debug("Published!")
 
         name = (
-            blockchain_id if len(blockchain_id) <= 10 else blockchain_id[:10]
+            blockchain_id
+            if len(blockchain_id) <= LOG_BC_NAME_LEN
+            else blockchain_id[:LOG_BC_NAME_LEN]
         )
         get_scheduler().add_task(
             f"{name} - Block-Publish",

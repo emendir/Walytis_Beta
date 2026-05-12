@@ -11,6 +11,8 @@ from threading import Lock
 from ipfs_tk_generics.client import IpfsClient
 from ipfs_tk_peer_monitor import PeerMonitor
 
+from walytis_beta_tools.log import LOG_BC_NAME_LEN
+
 from .scheduler import get_scheduler
 
 if True:
@@ -79,7 +81,7 @@ class Networking(ABC):
         get_scheduler().add_task(
             f"{self.name} - Leaf-Blocks-Broadcaster",
             self.leaf_blocks_broadcaster,
-            (STARTUP_BLOCKLISTENER_PATIENCE,),
+            (),
             delay_sec=STARTUP_BLOCKLISTENER_PATIENCE,
         )
 
@@ -90,7 +92,8 @@ class Networking(ABC):
         self.pubsub_listener = ipfs.pubsub.subscribe(
             self.blockchain_id, self.pubsub_message_handler
         )
-        # logger.debug(f"Created PubSub listener for {self.name[:10]}")
+        # logger.debug(f"{self.name[:LOG_BC_NAME_LEN]} "
+        #              "Created PubSub listener")
 
     def pubsub_message_handler(self, pubsub_packet: dict) -> None:
         """Handle a pubsub message on the channel for new blocks comms."""
@@ -119,7 +122,9 @@ class Networking(ABC):
                 raise Exception("Pubsub Message Handler: Empty block ID")
             if not self.is_block_known(block_id):
                 logger.debug(
-                    f"{self.name[:10]}: PubSub: Received data for new block :"
+                    f"{
+                        self.name[:LOG_BC_NAME_LEN]
+                    }: PubSub: Received data for new block :"
                     f"{decode_short_id(block_id)['topics']}"
                 )
                 self.new_block_published(block_id)
@@ -127,7 +132,7 @@ class Networking(ABC):
         elif message == "Leaf blocks:":
             # logger.debug(
             #     "PubSub: Received leaf blocks broadcast on "
-            #     f"{self.name[:10]}."
+            #     f"{self.name[:LOG_BC_NAME_LEN]}."
             # )
             self.lastcoms_time = datetime.now(timezone.utc)
             # leaf_blocks = [
@@ -140,7 +145,7 @@ class Networking(ABC):
                 # download and process block if we don't know it yet
                 if not self.is_block_known(block_id):
                     logger.debug(
-                        f"{self.name[:10]}: "
+                        f"{self.name[:LOG_BC_NAME_LEN]}: "
                         "PubSub: Leaf block: "
                         f"{decode_short_id(block_id)['topics']}"
                     )
@@ -234,7 +239,8 @@ class Networking(ABC):
                 {"message": "Leaf blocks:", "leaf_blocks": leaf_blocks}
             ).encode()
             try:
-                # logger.debug(f"{self.name[:10]}: Pubsub: Broadcasting...")
+                # logger.debug(
+                # f"{self.name[:LOG_BC_NAME_LEN]}: Pubsub: Broadcasting...")
                 ipfs.pubsub.publish(self.blockchain_id, data)
             except Exception as e:
                 logger.error(e)
@@ -243,7 +249,9 @@ class Networking(ABC):
         )
         self.__lslb_lock.release()
 
-    def leaf_blocks_broadcaster(self, waiting_duration: float) -> None:
+    def leaf_blocks_broadcaster(
+        self,
+    ) -> None:
         """Broadcast our leaf blocks whenever the pubsub channel gets quiet.
 
         Self-reschedules with a fresh jittered delay so that peers do not
@@ -253,11 +261,6 @@ class Networking(ABC):
             return
 
         # logger.debug("SCH: leaf_blocks_broadcaster")
-        time_since_last_coms = None
-        if self.lastcoms_time:
-            time_since_last_coms = (
-                datetime.now(timezone.utc) - self.lastcoms_time
-            ).total_seconds()
 
         self.check_and_publish_leaf_blocks()
 
@@ -269,7 +272,7 @@ class Networking(ABC):
             get_scheduler().add_task(
                 f"{self.name} - Leaf-Blocks-Broadcaster",
                 self.leaf_blocks_broadcaster,
-                (next_delay,),
+                (),
                 delay_sec=next_delay,
             )
         except RuntimeError:
@@ -355,7 +358,7 @@ class Networking(ABC):
         """Shut down communications, cleaning up resources."""
         self.pubsub_listener.terminate(True)
         self.peer_monitor.terminate(True)
-        logger.info(f"{self.name[:10]}: Shut down networking.")
+        logger.info(f"{self.name[:LOG_BC_NAME_LEN]}: Shut down networking.")
 
 
 def renew_ipfs_pin_cache() -> bool:
