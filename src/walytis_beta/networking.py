@@ -122,9 +122,8 @@ class Networking(ABC):
                 raise Exception("Pubsub Message Handler: Empty block ID")
             if not self.is_block_known(block_id):
                 logger.debug(
-                    f"{
-                        self.name[:LOG_BC_NAME_LEN]
-                    }: PubSub: Received data for new block :"
+                    f"{self.name[:LOG_BC_NAME_LEN]}: "
+                    "PubSub: Received data for new block :"
                     f"{decode_short_id(block_id)['topics']}"
                 )
                 self.new_block_published(block_id)

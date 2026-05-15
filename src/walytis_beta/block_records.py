@@ -457,9 +457,8 @@ class BlockRecords(ABC):
         result = self.index_file_reader("list_ids", filename)
         if result is None:
             logger.warning(
-                f"{
-                    self.name[:LOG_BC_NAME_LEN]
-                }:  BlockRecords.list_ids: index_file_reader "
+                f"{self.name[:LOG_BC_NAME_LEN]}: "
+                "BlockRecords.list_ids: index_file_reader "
                 "returned None"
             )
             return []
@@ -486,9 +485,8 @@ class BlockRecords(ABC):
                 break
         if right_file is None:
             message = (
-                f"{
-                    self.name[:LOG_BC_NAME_LEN]
-                } Block Records: Asked for block that is "
+                f"{self.name[:LOG_BC_NAME_LEN]} "
+                "Block Records: Asked for block that is "
                 "older than our records: "
             )
             message += str(block_time)
@@ -547,9 +545,8 @@ class BlockRecords(ABC):
         self.check_alive()  # ensure this Blockchain object isn't shutting down
 
         logger.info(
-            f"{
-                self.name[:LOG_BC_NAME_LEN]
-            }:  Loading the record of known blocks..."
+            f"{self.name[:LOG_BC_NAME_LEN]}: "
+            "Loading the record of known blocks..."
         )
         # loading a list of all index files for the ID records
         if not os.path.exists(self.index_dir):
