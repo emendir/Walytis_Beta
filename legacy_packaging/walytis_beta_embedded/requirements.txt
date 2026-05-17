@@ -1,1 +1,1 @@
-walytis_beta==2.4.41
+walytis_beta==2.4.43

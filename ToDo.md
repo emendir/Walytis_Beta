@@ -5,14 +5,16 @@
 - [ ] Remove `block_records` block index? Make more efficient?
 - [ ] clean up threads from failed join requests
 - [ ] Walytis.get_blockchain_data: tests & documentation
-- [ ] auto tests for scaling - 1000 blocks ⏫ 
+- [ ] auto tests for scaling - 1000 blocks ⏫
 - [ ] find out how block with 0 parents can be created
 - [ ] survive IPFS daemon restarts
 - [ ] Joining: replace delay with transmission retry (see TODO comment, probably fix in `ipfs_tk`)
 - [ ] walytis_beta_embedded: check if double-import of ipfs node in `.walytis_beta_tools` & `walytis_beta_tools` is a problem
-
+- [ ] Ensure supports dates after 2262
+- [ ] add peer_monitor functionality to Scheduler
 
 ### API
+
 - [ ] GenericBlockchain: add abstract method `set_block_received_handler`?
 - [ ] check on efficiency of `walytis_api.Blockchain._load_missed_blocks` amount parameter
 - [ ] proper error message when IPFS is turned off
@@ -36,11 +38,11 @@
 
 - [ ] blacklist/whitelisting options in API
 - [ ] spam filters: disconnect from and blacklist nodes spamming on:
-	- [ ] PubSub listener
-	- [ ] join request listener
+    - [ ] PubSub listener
+    - [ ] join request listener
 - [ ] forgery detection system for detecting composed lineages for achieving duplicate hashes
 
 ## Docs
 
 - [ ] make structure of API-reference more helpful
-	- [ ] then link to the API-reference in pyproject.toml and other places
+    - [ ] then link to the API-reference in pyproject.toml and other places
